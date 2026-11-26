@@ -1,0 +1,6 @@
+segmento,horas,horas_con_accidente,frecuencia_real,prob_media_final,prob_media_base,sesgo_final,sesgo_base,PR_AUC_final,PR_AUC_base,PR_AUC_tabla,precision,recall,pct_horas_marcadas,pct_de_los_accidentes_perdidos,poca_muestra
+0 seco (sin lluvia en 3 h),129184,16067,0.1244,0.1166,0.1184,-0.0077,-0.0059,0.3059,0.3045,0.3037,0.3046,0.4004,0.1635,0.8586,False
+1 recien llovio (esta hora seca),10137,1401,0.1382,0.1255,0.1113,-0.0127,-0.0269,0.397,0.3907,0.3862,0.3462,0.5132,0.2049,0.0608,False
+2 llovizna (0-1 mm),7692,1006,0.1308,0.1161,0.0992,-0.0147,-0.0315,0.3926,0.3829,0.3818,0.3438,0.4811,0.183,0.0465,False
+3 moderada (1-5 mm),5122,571,0.1115,0.1084,0.0951,-0.0031,-0.0164,0.3756,0.3776,0.3737,0.331,0.4939,0.1663,0.0258,False
+4 fuerte (>5 mm),1426,194,0.136,0.127,0.1135,-0.0091,-0.0226,0.338,0.3394,0.3335,0.3086,0.5155,0.2272,0.0084,False

@@ -1,0 +1,17 @@
+metodo,pct_horas_vigiladas,horas_vigiladas_por_dia,horas_con_accidente_cubiertas_por_dia
+azar,0.05,21.04,2.59
+azar,0.1,42.07,5.29
+azar,0.2,84.14,10.64
+azar,0.3,126.21,16.05
+tabla historica (alternativa actual),0.05,21.04,9.39
+tabla historica (alternativa actual),0.1,42.07,15.35
+tabla historica (alternativa actual),0.2,84.14,24.76
+tabla historica (alternativa actual),0.3,126.21,32.17
+modelo base (sin lluvia),0.05,21.04,9.29
+modelo base (sin lluvia),0.1,42.07,15.52
+modelo base (sin lluvia),0.2,84.14,24.73
+modelo base (sin lluvia),0.3,126.21,32.26
+modelo final (con lluvia),0.05,21.04,9.5
+modelo final (con lluvia),0.1,42.07,15.56
+modelo final (con lluvia),0.2,84.14,24.81
+modelo final (con lluvia),0.3,126.21,32.39

@@ -1,0 +1,25 @@
+periodo,metodo,objetivo_cobertura,pct_horas_a_vigilar
+2019 (prueba),azar,0.3,0.2951
+2019 (prueba),azar,0.5,0.4995
+2019 (prueba),tabla historica (alternativa actual),0.3,0.1045
+2019 (prueba),tabla historica (alternativa actual),0.5,0.2193
+2019 (prueba),modelo base (sin lluvia),0.3,0.1032
+2019 (prueba),modelo base (sin lluvia),0.5,0.2197
+2019 (prueba),modelo final (con lluvia),0.3,0.1026
+2019 (prueba),modelo final (con lluvia),0.5,0.2181
+2020 (pandemia),azar,0.3,0.2921
+2020 (pandemia),azar,0.5,0.5014
+2020 (pandemia),tabla historica (alternativa actual),0.3,0.1086
+2020 (pandemia),tabla historica (alternativa actual),0.5,0.2255
+2020 (pandemia),modelo base (sin lluvia),0.3,0.1099
+2020 (pandemia),modelo base (sin lluvia),0.5,0.2269
+2020 (pandemia),modelo final (con lluvia),0.3,0.1094
+2020 (pandemia),modelo final (con lluvia),0.5,0.2284
+2021 ene-jun,azar,0.3,0.2972
+2021 ene-jun,azar,0.5,0.4917
+2021 ene-jun,tabla historica (alternativa actual),0.3,0.1103
+2021 ene-jun,tabla historica (alternativa actual),0.5,0.2279
+2021 ene-jun,modelo base (sin lluvia),0.3,0.1095
+2021 ene-jun,modelo base (sin lluvia),0.5,0.2276
+2021 ene-jun,modelo final (con lluvia),0.3,0.1079
+2021 ene-jun,modelo final (con lluvia),0.5,0.2259

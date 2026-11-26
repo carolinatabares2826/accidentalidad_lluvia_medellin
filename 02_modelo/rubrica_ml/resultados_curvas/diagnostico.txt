@@ -1,0 +1,4 @@
+Diagnostico (validacion 2018; entrenamiento 2014-2017):
+logit_lluvia_franja: con el 100 % de los datos el entrenamiento es 2.545 veces el azar y la validacion 2.593 (brecha -0.048); pasar de 50 % a 100 % de los datos mueve la validacion +0.004.
+gb_lluvia: con el 100 % de los datos el entrenamiento es 2.632 veces el azar y la validacion 2.623 (brecha +0.010); pasar de 50 % a 100 % de los datos mueve la validacion +0.020.
+gb_lluvia: la validacion es maxima con 140 arboles (2.623 veces el azar; entrenamiento en ese punto 2.670).

@@ -1,0 +1,13 @@
+metodo,accidentes_en_horas_vigiladas_2019,efecto_hipotetico_pct,accidentes_evitados_hipoteticos
+azar,2231.0,5,111.55
+azar,2231.0,10,223.1
+azar,2231.0,20,446.2
+tabla historica (alternativa actual),7425.0,5,371.25
+tabla historica (alternativa actual),7425.0,10,742.5
+tabla historica (alternativa actual),7425.0,20,1485.0
+modelo base (sin lluvia),7498.0,5,374.9
+modelo base (sin lluvia),7498.0,10,749.8
+modelo base (sin lluvia),7498.0,20,1499.6
+modelo final (con lluvia),7536.0,5,376.8
+modelo final (con lluvia),7536.0,10,753.6
+modelo final (con lluvia),7536.0,20,1507.2

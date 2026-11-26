@@ -1,0 +1,19 @@
+familia,C,conjunto,PR_AUC,veces_sobre_azar,ROC_AUC,log_loss
+logit_lluvia_franja,0.001,entrenamiento,0.32316,2.51289,0.75414,0.33647
+logit_lluvia_franja,0.001,validacion 2018,0.29804,2.57536,0.75566,0.31525
+logit_lluvia_franja,0.003,entrenamiento,0.3253,2.52957,0.75724,0.33384
+logit_lluvia_franja,0.003,validacion 2018,0.29964,2.58916,0.75791,0.31315
+logit_lluvia_franja,0.01,entrenamiento,0.32623,2.53679,0.75857,0.33291
+logit_lluvia_franja,0.01,validacion 2018,0.29995,2.59179,0.75855,0.31262
+logit_lluvia_franja,0.03,entrenamiento,0.3264,2.53808,0.75883,0.33273
+logit_lluvia_franja,0.03,validacion 2018,0.3,2.59228,0.75862,0.31257
+logit_lluvia_franja,0.1,entrenamiento,0.32646,2.53859,0.75886,0.3327
+logit_lluvia_franja,0.1,validacion 2018,0.30004,2.5926,0.75845,0.31262
+logit_lluvia_franja,0.3,entrenamiento,0.32645,2.53846,0.75891,0.33269
+logit_lluvia_franja,0.3,validacion 2018,0.30007,2.59286,0.75857,0.31259
+logit_lluvia_franja,1.0,entrenamiento,0.32641,2.53818,0.75888,0.3327
+logit_lluvia_franja,1.0,validacion 2018,0.3,2.59231,0.75849,0.31261
+logit_lluvia_franja,3.0,entrenamiento,0.32641,2.53817,0.75889,0.33269
+logit_lluvia_franja,3.0,validacion 2018,0.30001,2.59232,0.7585,0.31261
+logit_lluvia_franja,10.0,entrenamiento,0.3264,2.53807,0.75888,0.3327
+logit_lluvia_franja,10.0,validacion 2018,0.3,2.5923,0.75849,0.31261

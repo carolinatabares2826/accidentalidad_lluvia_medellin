@@ -1,0 +1,11 @@
+Filas leidas: 1048317
+Filas con datos (sin filas vacias): 235843
+Filas sin fecha u hora validas (descartadas): 5
+Coordenadas con latitud/longitud invertidas (corregidas): 2112
+Filas sin coordenadas validas: 20846
+Filas con comuna 'Sin Inf': 21724
+Victimas: 235838 -> Accidentes unicos (por Radicado): 189101
+Series de Radicado: 7 digitos: 187864, hasta 5 digitos: 1197, otro: 40
+Grupos fecha-hora-direccion con mas de un Radicado (posibles accidentes repetidos o distintos en el mismo sitio): 815 de 188270
+Accidentes sin comuna (fuera de la grilla): 17334 de 189101
+Grilla comuna x hora: 21 comunas x 67920 horas = 1426320 filas; fraccion de celdas con accidente: 0.104

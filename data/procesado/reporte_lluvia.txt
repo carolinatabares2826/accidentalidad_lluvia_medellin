@@ -1,0 +1,67 @@
+REPORTE DE LLUVIA
+
+Periodo de la grilla: 2014-01-01 00:00:00 a 2021-09-30 23:00:00 (67920 horas)
+Regla de calidad: C (por sensor, Tabla 4 del SIATA): p1 con codigos 1, 2, 1512, 2512, 15120, 25120; p2 con 1, 2, 1511, 2511, 15110, 25110; no se usan 151, 251, 1510 ni 2510 (ni codigos fuera de la tabla); minimo 54 minutos distintos por sensor y hora; lectura maxima 5.0 mm
+Lecturas leidas (filas): 69,399,485. Por sensor, descartadas: negativas/-999 423,888; mayores a 5.0 mm 393; por codigo de calidad no permitido 4,817,110
+
+Por estacion: horas con dato | mm por ano | % de horas con lluvia | horas con un solo sensor | total p1/p2 (deberia rondar 1)
+     3:  88.2% |    2465 mm/ano | llueve 11.5% | un sensor  8.6% | p1/p2  1.01
+     4:  81.4% |    1936 mm/ano | llueve 10.0% | un sensor  3.5% | p1/p2  0.95
+     5:  92.7% |    2085 mm/ano | llueve 11.8% | un sensor  8.1% | p1/p2  1.03
+     8:  87.0% |    2032 mm/ano | llueve  9.8% | un sensor  3.2% | p1/p2  1.01
+     9:  91.1% |    1629 mm/ano | llueve  9.0% | un sensor  2.5% | p1/p2  1.01
+    10:  81.5% |    1973 mm/ano | llueve 10.4% | un sensor  4.7% | p1/p2  0.96
+    12:  88.4% |    1580 mm/ano | llueve  9.2% | un sensor  1.4% | p1/p2  0.94
+    14:  91.8% |    1541 mm/ano | llueve  9.0% | un sensor  6.3% | p1/p2  0.91
+    15:  90.5% |    1760 mm/ano | llueve 10.4% | un sensor  2.3% | p1/p2  1.02
+    16:  90.6% |    1631 mm/ano | llueve  9.7% | un sensor  5.2% | p1/p2  0.99
+    17:  81.2% |    1686 mm/ano | llueve  9.3% | un sensor  2.2% | p1/p2  1.03
+    23:  90.0% |    1860 mm/ano | llueve  9.3% | un sensor  5.1% | p1/p2  0.98
+    24:  87.3% |    1565 mm/ano | llueve  8.8% | un sensor  3.6% | p1/p2  0.89
+    35:  92.3% |    1617 mm/ano | llueve  9.8% | un sensor  5.4% | p1/p2  0.97
+    40:  81.2% |    1582 mm/ano | llueve  8.9% | un sensor  1.1% | p1/p2  1.14
+    45:  84.9% |    1523 mm/ano | llueve  8.7% | un sensor  4.6% | p1/p2  0.97
+    46:  87.3% |    1726 mm/ano | llueve 10.9% | un sensor  0.8% | p1/p2  1.00
+    81:  95.6% |    1595 mm/ano | llueve  9.3% | un sensor 10.0% | p1/p2  1.00
+   274:  46.2% |    1769 mm/ano | llueve  9.7% | un sensor  5.8% | p1/p2  0.94
+   558:   0.0% |    5253 mm/ano | llueve 25.0% | un sensor  0.0% | p1/p2  1.22
+
+Lluvia media por hora del dia (mm). En Medellin el maximo suele estar en la tarde (14 a 18 h, hora local).
+Si cae entre las 19 y las 23 h, los datos probablemente estan en UTC (habria que restar 5 horas):
+  00:0.348 01:0.347 02:0.292 03:0.210 04:0.146 05:0.100 06:0.066 07:0.041 08:0.033 09:0.025 10:0.033 11:0.047 12:0.090 13:0.179 14:0.283 15:0.353 16:0.326 17:0.310 18:0.238 19:0.212 20:0.229 21:0.273 22:0.304 23:0.349
+  hora del maximo: 15
+
+Por ano (todas las estaciones): lluvia media por hora con dato (mm) y horas-estacion con dato
+  2014: 0.182 mm/h | 118,259 horas
+  2015: 0.141 mm/h | 145,295 horas
+  2016: 0.191 mm/h | 119,475 horas
+  2017: 0.220 mm/h | 144,958 horas
+  2018: 0.226 mm/h | 153,641 horas
+  2019: 0.199 mm/h | 158,031 horas
+  2020: 0.203 mm/h | 152,983 horas
+  2021: 0.253 mm/h | 114,081 horas
+
+Por comuna: % de horas con lluvia disponible y % que uso la estacion principal
+  comuna  1: disponible  99.5% | estacion principal  81.2%
+  comuna  2: disponible  99.2% | estacion principal  81.2%
+  comuna  3: disponible  99.5% | estacion principal  90.6%
+  comuna  4: disponible  98.7% | estacion principal  81.2%
+  comuna  5: disponible  99.1% | estacion principal  87.3%
+  comuna  6: disponible  99.1% | estacion principal  91.8%
+  comuna  7: disponible  99.0% | estacion principal  87.3%
+  comuna  8: disponible  99.6% | estacion principal  92.3%
+  comuna  9: disponible  99.5% | estacion principal  87.3%
+  comuna 10: disponible  99.5% | estacion principal  84.9%
+  comuna 11: disponible  99.2% | estacion principal  90.0%
+  comuna 12: disponible  99.4% | estacion principal  88.4%
+  comuna 13: disponible  99.4% | estacion principal  81.2%
+  comuna 14: disponible  99.4% | estacion principal  90.5%
+  comuna 15: disponible  99.5% | estacion principal  95.6%
+  comuna 16: disponible  99.5% | estacion principal  91.1%
+  comuna 50: disponible  99.0% | estacion principal  81.4%
+  comuna 60: disponible  99.3% | estacion principal  81.5%
+  comuna 70: disponible  99.6% | estacion principal  87.0%
+  comuna 80: disponible  99.5% | estacion principal  88.2%
+  comuna 90: disponible  99.6% | estacion principal  92.7%
+
+Grilla con lluvia: 1426320 filas; con lluvia disponible: 99.3%

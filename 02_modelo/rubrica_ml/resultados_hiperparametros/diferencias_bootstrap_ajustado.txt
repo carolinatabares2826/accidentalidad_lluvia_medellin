@@ -1,0 +1,7 @@
+Diferencia de PR-AUC en 2019 (modelo con lluvia menos modelo base), IC 95 % por semanas (bootstrap):
+  [actual] logit_lluvia vs logit_base: +0.0023  IC95 [+0.0013, +0.0033]  -> la lluvia aporta
+  [actual] logit_lluvia_franja vs logit_base: +0.0032  IC95 [+0.0017, +0.0049]  -> la lluvia aporta
+  [actual] gb_lluvia vs gb_base: +0.0045  IC95 [+0.0024, +0.0065]  -> la lluvia aporta
+  [ajustado] logit_lluvia vs logit_base: +0.0023  IC95 [+0.0013, +0.0033]  -> la lluvia aporta
+  [ajustado] logit_lluvia_franja vs logit_base: +0.0032  IC95 [+0.0017, +0.0048]  -> la lluvia aporta
+  [ajustado] gb_lluvia vs gb_base: +0.0061  IC95 [+0.0039, +0.0082]  -> la lluvia aporta

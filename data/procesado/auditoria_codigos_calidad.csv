@@ -1,0 +1,15 @@
+﻿codigo,significado_siata,filas,pct_filas,regla_C_usa_p1,regla_C_usa_p2
+1,"Confiable, dato en tiempo real",63879335,92.0458,si,si
+1511,"Dudosa en tiempo real, pluviometro 1 (p1)",1702103,2.4526,no,si
+2,"Confiable, dato no obtenido en tiempo real",1376345,1.9832,si,si
+1512,"Dudosa en tiempo real, pluviometro 2 (p2)",1212666,1.7474,si,no
+151,"Dudosa en tiempo real, ambos pluviometros",694542,1.0008,no,no
+1510,"Dudosa en tiempo real, ambos, comparado con el radar",391237,0.5637,no,no
+2511,"Dudosa, dato no obtenido en tiempo real, p1",90964,0.1311,no,si
+2512,"Dudosa, dato no obtenido en tiempo real, p2",40491,0.0583,si,no
+2510,"Dudosa, no obtenido en tiempo real, ambos, comparado con el radar",7577,0.0109,no,no
+251,"Dudosa, dato no obtenido en tiempo real, ambos pluviometros",4225,0.0061,no,no
+15110,"Dudosa en tiempo real, p1, comparado con el radar",0,0.0,no,si
+15120,"Dudosa en tiempo real, p2, comparado con el radar",0,0.0,si,no
+25110,"Dudosa, no obtenido en tiempo real, p1, comparado con el radar",0,0.0,no,si
+25120,"Dudosa, no obtenido en tiempo real, p2, comparado con el radar",0,0.0,si,no

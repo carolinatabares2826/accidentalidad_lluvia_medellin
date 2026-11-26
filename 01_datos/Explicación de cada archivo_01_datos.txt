@@ -1,0 +1,388 @@
+﻿APUNTES DE LA CARPETA 01_datos  (Proyecto: Lluvia y accidentalidad vial en Medellín)
+==========================================================================================
+Cómo leer este documento
+- Cada archivo tiene: QUÉ ES / QUÉ HACE / CÓMO SE HACE / POR QUÉ SE HIZO ASÍ (LÓGICA) / LÍMITES.
+- (*) significa: es mi lectura de la intención del diseño; el código no lo dice textualmente.
+  Confírmenlo entre ustedes antes de presentarlo como "la razón".
+- "Decisión nuestra" = la tomó el equipo (no viene del SIATA ni de MEData). Se defiende como
+  elección razonable y documentada, no como verdad externa.
+
+------------------------------------------------------------------------------------------
+0. RESUMEN EN UN VISTAZO
+------------------------------------------------------------------------------------------
+Archivo                      Tipo       En una línea
+preparar_accidentes.py       Script     MEData (una fila por víctima) -> accidentes únicos -> grilla comuna x hora con y (sí/no).
+estaciones_a_descargar.csv   Lista      71 estaciones de lluvia del SIATA, con prioridad y si tienen datos desde 2014.
+descargar_siata.py           Script     Baja los archivos mensuales de cada estación (ingesta).
+auditoria_siata.py           Script     CUENTA los problemas de los datos crudos. No cambia nada.
+mapa_comuna_estacion.py      Script     Asigna a cada comuna hasta 4 estaciones (la propia y las más cercanas).
+comuna_estaciones.csv        Resultado  La lista de estaciones por comuna que produjo el script anterior.
+lluvia_horaria.py            Script     Lluvia de minuto a hora (regla C) -> por comuna -> acumulados -> pegada a la grilla.
+
+Flujo completo:
+  Mede_Victimas_inci.csv --> preparar_accidentes.py --> incidentes_limpio + grilla_comuna_hora --+
+                                                                                                 +--> lluvia_horaria.py --> grilla_con_lluvia --> modelo
+  estaciones_a_descargar.csv --> descargar_siata.py --> data/raw/siata (2,2 GB) --> auditoria_siata.py   |
+                                      +--> mapa_comuna_estacion.py --> comuna_estaciones.csv ------------+
+
+Regla de oro del proyecto: los archivos originales (data/raw) NUNCA se modifican. La limpieza se
+hace en memoria, cada vez que corre el script, y solo se guarda el resultado ya agregado.
+
+==========================================================================================
+1. preparar_accidentes.py
+==========================================================================================
+QUÉ ES
+  El script que convierte el archivo de MEData (Mede_Victimas_inci.csv) en la tabla que usa el modelo.
+
+QUÉ HACE
+  Pasa de "una fila por víctima" a "una fila por comuna y hora, con y = hubo accidente (1) o no (0)".
+
+CÓMO SE HACE
+  1) Quita las filas vacías y las que no tienen fecha u hora válidas (las cuenta en el reporte).
+  2) Corrige las coordenadas con latitud y longitud invertidas y descarta las que caen fuera de Medellín.
+  3) Separa el código y el nombre de la comuna (ej. "10 - La Candelaria" -> 10).
+  4) Agrupa por Radicado (el número único del accidente): cada accidente queda UNA vez, con su
+     número de víctimas y de muertos.
+  5) Crea una fila por cada comuna y cada hora entre 2014-01-01 y 2021-09-30. Cuenta los accidentes
+     de cada celda (n_accidentes) y define y = 1 si n_accidentes > 0.
+  6) Agrega día de la semana, mes, hora y si fue festivo (festivos de Colombia calculados en el script).
+  7) Dibuja 5 gráficos del EDA y escribe reporte_calidad.txt con lo descartado y lo corregido.
+
+POR QUÉ SE HIZO ASÍ (LÓGICA)
+  - Una fila por comuna y hora: la pregunta del modelo es "¿habrá un accidente en esta comuna en esta
+    hora?". Para predecirlo hace falta una tabla donde cada fila sea exactamente esa pregunta.
+  - Agrupar por Radicado: MEData trae una fila por víctima. Si un choque deja 3 heridos, saldría 3 veces
+    y parecería que hubo 3 accidentes. Con el Radicado se cuenta 1 accidente con 3 víctimas.
+  - Incluir las horas con 0 accidentes: si la tabla solo tuviera horas CON accidente, el modelo nunca
+    vería un "no" y no podría aprender a distinguir. Las horas con 0 son la clase negativa
+    (aprox. 88 % de las celdas; solo ~12 % tiene un accidente: por eso se usa PR-AUC, que sirve
+    cuando una clase es mucho más rara que la otra).
+  - Festivo y día de la semana: el tráfico y los accidentes cambian mucho entre un lunes laboral y un
+    domingo festivo; son variables de calendario básicas.
+  - Registrar lo descartado: la rúbrica de Aprendizaje Automático pide que los problemas de calidad de
+    datos se traten y se justifiquen. El reporte es esa evidencia.
+  Ejemplo: comuna 10, 2019-03-04 08:00. Si hubo 2 accidentes -> n_accidentes = 2 y y = 1.
+           Si no hubo ninguno -> n_accidentes = 0 y y = 0.
+
+LÍMITES
+  - Solo hay accidentes REGISTRADOS en MEData, y los datos terminan en septiembre de 2021.
+  - Los accidentes sin comuna válida quedan fuera de la grilla (el reporte dice cuántos).
+  - Se mantienen las comunas 1-16 y los corregimientos (50, 60, 70, 80, 90); el modelo luego excluye
+    50, 70 y 90 por tener casi ningún accidente.
+
+==========================================================================================
+2. estaciones_a_descargar.csv
+==========================================================================================
+QUÉ ES
+  La "lista de la compra": las 71 estaciones pluviométricas del SIATA con sus datos básicos.
+
+QUÉ HACE
+  Nada por sí sola. Es el dato de entrada de descargar_siata.py y de mapa_comuna_estacion.py.
+
+CÓMO SE HACE
+  Cada fila trae: Código, Nombre, comuna_cod, Latitud, Longitud, Fecha Instalación,
+  cubre_desde_2014 (True/False) y prioridad ("1 (básica)" o "2 (complemento)").
+
+POR QUÉ SE HIZO ASÍ (LÓGICA)
+  - El proyecto analiza 2014 a septiembre de 2021. Una estación instalada en 2019 no tiene datos de
+    2014-2018, así que no sirve para toda la serie. Por eso existe la columna cubre_desde_2014.
+  - La prioridad separa lo que se necesita (básicas) de lo opcional (complemento). (*) Así no se bajan
+    gigas de datos que no se van a usar y se cuida el servidor del SIATA y el espacio en disco.
+  - Resultado práctico: de 71 estaciones, solo 18 son "básicas Y con datos desde 2014"; esas son las
+    que usa el proyecto.
+
+LÍMITES
+  - Los datos descargados son 20 estaciones (18 usadas + 274 y 558, que empiezan después de 2014 y
+    no entran en ninguna cadena de comuna).
+
+==========================================================================================
+3. descargar_siata.py
+==========================================================================================
+QUÉ ES
+  El "robot" que baja los archivos de lluvia del repositorio del SIATA (Dataverse). Es la ingesta.
+
+QUÉ HACE
+  Deja en data/raw/siata/<estación>/ un archivo CSV por estación y mes
+  (Estacion_pluviometrica_<estación>_<año>_<mes>.csv).
+
+CÓMO SE HACE
+  1) Lee estaciones_a_descargar.csv y se queda con las de prioridad "1" (por defecto).
+  2) Le pregunta al SIATA qué dataset corresponde a cada código de estación.
+  3) Lista los archivos de cada dataset y se queda con los de 2014 hasta sep-2021.
+  4) Baja UN archivo a la vez, con 0,5 segundos de pausa entre descargas y hasta 4 reintentos.
+  5) Guarda primero en un archivo temporal ".part" y lo renombra solo cuando termina bien.
+  6) Si el archivo ya existe, lo salta.
+  Opciones útiles: --dry-run (solo lista lo que bajaría, sin bajar nada) y --diagnostico (prueba si la
+  API del SIATA responde y cuánto tarda).
+
+POR QUÉ SE HIZO ASÍ (LÓGICA)
+  - Reproducible: son cientos de archivos (1.697). A mano no se podría repetir ni documentar. Con el
+    script, cualquiera repite la descarga y queda constancia de cómo llegaron los datos.
+  - Un archivo a la vez y con pausas: respeto al servidor del SIATA (lo dice el propio encabezado).
+  - Archivo ".part": si la conexión se corta a la mitad, no queda un CSV incompleto que parezca bueno.
+  - Saltar lo que ya existe: permite reanudar después de un corte sin volver a bajar todo.
+  - Hasta septiembre de 2021: coincide con el último dato de accidentes de MEData.
+  - Primero --dry-run: permite ver cuánto pesa y cuántos archivos son antes de bajar.
+
+LÍMITES
+  - Los datos del SIATA NO se suben a GitHub ni se redistribuyen (condiciones de uso).
+  - Desde mi entorno no pude probar la descarga: el sitio del SIATA no admite acceso automatizado desde
+    aquí. Los archivos ya estaban descargados en su computador.
+
+==========================================================================================
+4. auditoria_siata.py
+==========================================================================================
+QUÉ ES
+  El "inspector": revisa los archivos crudos y cuenta qué problemas tienen.
+
+QUÉ HACE
+  NO cambia nada. Solo mide y deja 4 tablas en data/procesado/.
+
+CÓMO SE HACE
+  1) Busca los archivos con nombre Estacion_pluviometrica_<estación>_<año>_<mes>.csv.
+  2) Por cada archivo (lo lee en memoria): cuenta filas, minutos distintos con dato frente a los
+     minutos esperados, filas extra en el mismo minuto, lecturas -999, otros negativos, lecturas
+     mayores a 5 mm, filas por código de calidad y horas con dato suficiente (usando la regla C).
+  3) Trabaja en paralelo (2 procesos) porque son casi 70 millones de filas (~2 minutos).
+  4) Escribe: auditoria_archivos_siata.csv (1 fila por archivo), auditoria_estaciones.csv (1 por
+     estación), auditoria_lecturas_mayores_5mm.csv (cada lectura imposible) y
+     auditoria_codigos_calidad.csv (filas por código y su significado en la Tabla 4 del SIATA).
+
+POR QUÉ SE HIZO ASÍ (LÓGICA)
+  - Separar MEDIR de DECIDIR: aquí solo se mide; las decisiones (qué se descarta) están en
+    lluvia_horaria.py. Así se puede enseñar el "antes" sin mezclarlo con el "después".
+  - Es evidencia para el informe: "esto encontramos en los datos y por eso limpiamos de esta forma".
+  - No modifica los originales (regla del proyecto).
+
+QUÉ ENCONTRÓ (1.697 archivos, 69.399.485 filas)
+  - Lecturas -999 ("sin dato" del SIATA): 423.812, en 1.510 archivos. Casi siempre afectan a los dos
+    sensores a la vez (208.845 filas con -999 en p1 y p2; solo 6.122 en uno solo).
+  - Celdas vacías en p1, p2 o calidad: 0. Fechas inválidas: 0. Lo "faltante" siempre llega como -999.
+  - Duplicados exactos (fila idéntica): 0.
+  - Filas extra dentro del mismo minuto: 511.150 (en 1.506 archivos). NO son copias: tienen otro
+    segundo en fecha_hora; son lecturas adicionales. No sabemos por qué el SIATA las genera.
+  - Otros valores negativos (distintos de -999): 76.
+  - Lecturas mayores a 5 mm: 393 (máximo 92.100 mm). El valor 8,568 mm se repite muchas veces,
+    casi siempre con código 151: parece falla del sensor.
+  - Calidad: 94 % de las filas tiene código 1 o 2 (confiable). Hay 10 códigos distintos en los datos.
+  - Horas con dato suficiente (regla C): 1.106.723 de 1.239.624 (89,3 %).
+  Nota: la verificación de vacíos y duplicados exactos la hice aparte, en una carpeta temporal; no
+  está dentro de auditoria_siata.py todavía.
+
+LÍMITES
+  - Los umbrales 5 mm y 54 minutos están escritos DOS veces (aquí y en lluvia_horaria.py). Si cambian
+    uno, deben cambiar el otro, o la auditoría y el procesamiento dejarían de coincidir.
+  - "Horas sin dato" mezcla dos cosas: que la estación aún no existía o estaba apagada, y que el dato
+    es malo. La auditoría no las separa.
+  - Las "horas esperadas" solo cuentan los meses que tienen archivo: si a una estación le falta un mes
+    completo, ese mes no aparece como faltante.
+  - lecturas_menos999 cuenta lecturas sueltas (p1 y p2 por separado), no filas.
+
+==========================================================================================
+5. mapa_comuna_estacion.py
+==========================================================================================
+QUÉ ES
+  El script que decide qué estaciones de lluvia le corresponden a cada comuna.
+
+QUÉ HACE
+  Para cada comuna arma una lista ORDENADA de hasta 4 estaciones.
+
+CÓMO SE HACE
+  1) Filtra las estaciones candidatas con dos columnas de estaciones_a_descargar.csv:
+     prioridad que empiece por "1" Y cubre_desde_2014 = True. Quedan 18.
+  2) Calcula el "centro" de cada comuna: la MEDIANA de lat y lon de los accidentes de esa comuna
+     (columnas lat y lon de incidentes_limpio.csv.gz).
+  3) Mide la distancia de ese centro a cada estación (columnas Latitud y Longitud) con la fórmula de
+     haversine, que da kilómetros reales sobre la superficie de la Tierra.
+  4) Ordena: primero la estación PROPIA (si su comuna_cod coincide con la comuna), luego las demás
+     de la más cercana a la más lejana. Se queda con las 4 primeras (--max-respaldo, por defecto 4).
+  Ejemplo, comuna 1 (no tiene estación propia): estación 40 (1,08 km), 16 (2,34), 24 (3,49), 35 (3,96).
+
+POR QUÉ SE HIZO ASÍ (LÓGICA)
+  - La lluvia se mide en PUNTOS (estaciones) pero los accidentes se cuentan por COMUNA. Hay que decidir
+    qué estación "representa" a cada comuna.
+  - Solo estaciones con datos desde 2014: así la regla es la misma en todo el período. Si una comuna
+    usara una estación nueva desde 2019, la lluvia podría cambiar por el simple cambio de estación y no
+    por el clima; el modelo lo confundiría con un efecto real. (Lo dice el encabezado: "consistente en
+    todo 2014-2021".)
+  - Primero la propia, luego las cercanas: la estación de la misma comuna es la mejor aproximación
+    disponible; si no hay, la más cercana.
+  - Lista de respaldo de 4: si la primera estación no tiene dato válido en una hora (falla, -999, código
+    dudoso), se pasa a la siguiente y se pierden menos horas. Los 4 son decisión nuestra.
+  - Mediana (y no promedio): la mediana no se deja arrastrar por unos pocos accidentes muy lejanos. (*)
+  - Centro de los ACCIDENTES (y no el centro del mapa de la comuna): mide la cercanía a donde realmente
+    ocurre el tráfico. (*)
+  - Haversine: la Tierra es esférica; en distancias de pocos km la diferencia con una línea recta es
+    pequeña, pero es la forma correcta y estándar de hacerlo.
+
+LÍMITES
+  - Se supone que la lluvia de la estación elegida es la de TODA la comuna. En las zonas rurales la
+    estación más cercana está lejos (corregimiento 80: 8,4 km; 90: 5,8 km; 60: 5,4 km) y ahí la
+    suposición es más débil. Hay que decirlo en voz alta en la sustentación.
+  - De las 21 zonas, 18 tienen estación propia y 3 no (comunas 1, 4 y 7).
+
+==========================================================================================
+6. comuna_estaciones.csv
+==========================================================================================
+QUÉ ES
+  El RESULTADO del script anterior: la lista de estaciones de cada comuna (84 filas = 21 zonas x 4).
+
+CÓMO SE HACE
+  Una fila por comuna y puesto, con las columnas: comuna_cod, rank (1 a 4), estacion, nombre,
+  estacion_en_comuna (en qué comuna está la estación), propia (True/False) y dist_km.
+
+POR QUÉ SE HIZO ASÍ (LÓGICA)
+  - Guardarlo como archivo lo hace VISIBLE y revisable: se abre en Excel, se audita y se puede corregir
+    a mano sin tocar el código. (*)
+  - Separa dos decisiones: "qué estación le toca a cada comuna" (este archivo) y "cómo se calcula la
+    lluvia" (lluvia_horaria.py). Si quieren probar otra asignación, cambian solo este archivo.
+  - Es evidencia para el informe: se puede mostrar exactamente qué estación representó a cada comuna.
+
+==========================================================================================
+7. lluvia_horaria.py   (el corazón de la parte de lluvia)
+==========================================================================================
+QUÉ ES
+  El script que convierte la lluvia cruda (una lectura por minuto) en lluvia por comuna y hora, y la
+  pega a la grilla de accidentes.
+
+QUÉ HACE
+  Produce grilla_con_lluvia.csv.gz (la tabla del modelo, con lluvia), lluvia_comuna_hora.csv.gz,
+  lluvia_horaria_estacion.csv.gz, reporte_lluvia.txt y regla_calidad.txt.
+
+CÓMO SE HACE (paso a paso)
+  1) POR ARCHIVO MENSUAL (en memoria, sin tocar el original):
+     a) Descarta duplicados exactos (hoy no hay ninguno en los datos; es una protección).
+     b) Por CADA SENSOR (p1 y p2 por separado) descarta una lectura si: es -999 o negativa, es mayor
+        a 5 mm, o su código de calidad no permite usar ese sensor (regla C, ver más abajo).
+     c) Suma los milímetros de las lecturas válidas de cada hora.
+  2) UN SENSOR "CUENTA" EN UNA HORA solo si tiene al menos 54 minutos distintos con lectura válida.
+  3) LLUVIA DE LA ESTACIÓN EN ESA HORA = promedio de p1 y p2 si los dos cuentan; si solo cuenta uno,
+     la del que cuenta; si ninguno, la hora queda SIN DATO (vacía, NO cero).
+  4) LLUVIA DE LA COMUNA: para cada comuna y hora se toma la lluvia de la PRIMERA estación de su lista
+     (comuna_estaciones.csv) que tenga dato válido.
+  5) VARIABLES NUEVAS por comuna:
+     - lluvia_mm: lluvia de esa hora.
+     - lluvia_3h, lluvia_6h, lluvia_24h: acumulados (ver explicación abajo).
+     - horas_secas: cuántas horas lleva sin llover (tope 72; ver explicación abajo).
+     - llueve: 1 si lluvia_mm >= 0,1 mm, 0 si no.
+     - estacion_usada y estacion_principal: qué estación aportó el dato y cuál era la primera de la lista.
+  6) UNIÓN: pega todo a la grilla comuna x hora de accidentes (por comuna y hora).
+
+LA REGLA DE CALIDAD C (qué datos se usan y cuáles no)
+  Cada estación tiene dos pluviómetros (p1 y p2) que miden lo mismo. El SIATA marca cada fila con un
+  código de calidad (Tabla 4 del documento oficial P-GAA-SIATA-107). La regla C es:
+     - p1 se usa con los códigos 1, 2, 1512, 2512 (y 15120, 25120).
+     - p2 se usa con los códigos 1, 2, 1511, 2511 (y 15110, 25110).
+     - Con 151, 251, 1510 y 2510 no se usa NINGUNO de los dos.
+     - Un código que no esté en la tabla se trata como dudoso.
+  Lógica: el código 1512 significa "dudoso el p2", así que p1 sigue siendo bueno y se aprovecha. Descartar
+  la fila entera (regla B) tiraría un sensor bueno; aceptar todo (regla A) usaría datos que el SIATA
+  marca como dudosos. La C es el punto medio. Se compararon las tres reglas y el resultado del modelo
+  NO cambia (ver más abajo).
+
+EL UMBRAL DE 54 MINUTOS
+  Una hora tiene 60 minutos; 54 es el 90 %. Ejemplo: en la hora 7:00 el p1 tiene 58 minutos válidos y
+  el p2 solo 40 (el resto eran -999 o con código dudoso). Entonces p1 cuenta y p2 no: la lluvia de esa
+  hora es la suma de p1. Si ambos tuvieran menos de 54, la hora queda sin dato.
+  Por qué: si faltan muchos minutos, la suma de la hora SUBESTIMA la lluvia real (los minutos que
+  faltan podrían haber tenido lluvia). Exigir 90 % de cobertura evita horas "falsamente secas".
+  Es una decisión nuestra.
+
+PROMEDIO DE LOS DOS SENSORES
+  p1 y p2 son dos pluviómetros de la misma estación, redundantes. Promediarlos reduce el error de uno
+  solo, y si uno falla se usa el otro. (*)
+
+POR QUÉ SUMAR MILÍMETROS
+  Cada lectura es la cantidad de lluvia (mm) caída en ese instante (el pluviómetro de balancín vuelca
+  cada 0,254 mm, observado en los datos). La lluvia de una hora es la suma de lo que cayó en esa hora.
+
+LOS ACUMULADOS DE 3, 6 Y 24 HORAS (para qué sirven)
+  Responden a: "¿cuánto llovió en las horas ANTERIORES, no solo en esta hora?"
+     - lluvia_3h  = mm de esta hora y las 2 anteriores.
+     - lluvia_6h  = mm de esta hora y las 5 anteriores.
+     - lluvia_24h = mm de esta hora y las 23 anteriores (el último día).
+  Ejemplo:   hora      5:00  6:00  7:00  8:00
+             mm           4     3     0     0
+  A las 8:00 NO está lloviendo (0 mm esta hora), pero lluvia_3h = 3 + 0 + 0 = 3 mm y la calle sigue
+  mojada. Con solo la lluvia de la hora, el modelo vería "seco" y perdería esa información.
+  Para qué: un accidente puede depender de cuánta agua hubo ANTES, no solo de si llueve ahora:
+     - Después de llover, el pavimento queda mojado y resbaloso un buen rato.
+     - Un aguacero fuerte y reciente deja charcos y poca visibilidad.
+     - Con 24 horas se capta si fue un día muy lluvioso o si el suelo ya venía saturado.
+  Esto es una HIPÓTESIS que el modelo pone a prueba, no algo que ya sepamos. Por eso se prueban tres
+  ventanas distintas (3, 6 y 24).
+  Detalle técnico que afecta los resultados: las ventanas exigen que TODAS las horas tengan dato. Si
+  falta una sola hora, lluvia_24h queda vacía durante las 24 horas siguientes. Por eso, aunque a la hora
+  individual solo le falta el 0,66 %, a lluvia_24h le falta el 3,67 %, y el modelo (que quita las filas
+  con cualquier variable de lluvia vacía) pierde 3,8 % de las filas con la regla C.
+  Luego el modelo usa log(1 + mm) de estas sumas para que un aguacero enorme no pese
+  desproporcionadamente frente a una lluvia moderada. (Esto ocurre en modelo_con_lluvia.py.)
+
+HORAS SECAS
+  Cuenta aproximadamente cuántas horas seguidas lleva sin llover (con lluvia >= 0,1 mm), con tope de 72.
+  Ejemplo: si llovió a las 3 p.m. y a las 4, 5 y 6 p.m. estuvo seco, a las 6 p.m. lleva unas 3 horas
+  secas. Complementa a los acumulados: una calle que lleva 2 horas seca no se comporta igual que una
+  que lleva 3 días seca (al inicio de la lluvia, el agua se mezcla con aceite y polvo acumulados y la
+  calle es especialmente resbalosa; esto también es una hipótesis (*)). El tope de 72 horas (3 días) es
+  decisión nuestra: más allá de eso, "más seco" ya no aporta información distinta (*).
+
+EL UMBRAL DE 0,1 MM PARA "LLUEVE"
+  Es una convención nuestra: cualquier lluvia medible cuenta como "llueve". Como el pluviómetro mide en
+  saltos de 0,254 mm, un valor de 0,1 mm o más significa que hubo al menos una vuelta del balancín. (*)
+
+LA CADENA DE ESTACIONES
+  Si la estación principal de una comuna no tiene dato válido en una hora (falla, -999, código dudoso),
+  se usa la siguiente de su lista. Así se pierden menos horas. Con la regla C, la lluvia está disponible
+  en el 99,34 % de las horas por comuna.
+
+POR QUÉ SE HIZO ASÍ (LÓGICA GENERAL)
+  - La grilla de accidentes es HORARIA, así que la lluvia tiene que estar en la misma unidad.
+  - La regla C pierde la menor cantidad de datos buenos sin aceptar datos marcados como dudosos.
+  - Las lecturas inválidas se IGNORAN, no se corrigen ni se reemplazan por otro valor: inventar un valor
+    sería mezclar datos medidos con datos supuestos.
+  - Todo es reproducible: si mañana quieren otro umbral, cambian un parámetro y recalculan desde los
+    originales, que nunca se tocaron.
+
+QUÉ PASA CON UNA LECTURA MAYOR A 5 MM (ejemplo real)
+  Fila: p1 = 8,568, p2 = 0,921, código 151.
+  - 8,568 en p1: mayor a 5 mm -> esa lectura de p1 se descarta.
+  - 0,921 en p2: es normal, pero el código 151 marca AMBOS sensores como dudosos -> con la regla C, p2
+    tampoco se usa en esa fila.
+  El descarte es por lectura y por sensor, no por fila ni por archivo. El archivo original no cambia; la
+  evidencia queda en auditoria_lecturas_mayores_5mm.csv y en reporte_lluvia.txt.
+
+LAS TRES REGLAS COMPARADAS (A, B, C)
+  A = todos los códigos | B = solo filas con código 1 o 2 | C = por sensor (la elegida).
+  Horas comuna con dato: A 99,47 % | B 99,03 % | C 99,34 %.
+  Horas con lluvia (>= 0,1 mm): A 11,55 % | B 9,80 % | C 9,89 %.
+  Mejora del PR-AUC en 2019 al agregar lluvia (logística / logística x franja / gradient boosting):
+     A: +0,0020 / +0,0030 / +0,0048
+     B: +0,0023 / +0,0034 / +0,0044
+     C: +0,0023 / +0,0032 / +0,0051
+  Conclusión: cambiar de regla cambia cuántas horas se consideran lluviosas, pero NO el resultado del
+  modelo; en las tres, el intervalo de confianza de la mejora no incluye el cero.
+  (Detalle en data/comparacion_calidad/.)
+
+LÍMITES
+  - La lluvia de una estación se toma como la de toda la comuna.
+  - Los umbrales 5 mm, 54 minutos, 0,1 mm, 72 horas y las 4 estaciones de respaldo son decisiones
+    nuestras. La regla C aplica la Tabla 4 del SIATA, pero cuál usar (A, B o C) también es decisión nuestra.
+  - El PDF del SIATA no define "tiempo real" ni dice en qué dirección discrepa el radar.
+  - Resultados = asociaciones observadas, no causas.
+
+==========================================================================================
+8. GLOSARIO RÁPIDO
+==========================================================================================
+Radicado     Número único de un accidente en MEData.
+Grilla       Tabla con una fila por cada combinación comuna x hora.
+y            Variable objetivo: 1 si hubo al menos un accidente en esa comuna y hora, 0 si no.
+p1, p2       Los dos pluviómetros de cada estación (miden lo mismo; son redundantes).
+-999         Código del SIATA para "sin dato". Nunca se trata como 0 mm.
+Calidad      Código del SIATA por fila (1 y 2 = confiable; los demás = dudoso, según la Tabla 4).
+Haversine    Fórmula para calcular distancia en km entre dos puntos de latitud y longitud.
+Mediana      Valor central de una lista; no se deja arrastrar por valores extremos.
+Acumulado    Suma de la lluvia de las últimas N horas (aquí 3, 6 y 24).
+PR-AUC       Métrica de ML que sirve cuando la clase positiva es rara (aquí ~12 % de las horas).
+Regla A/B/C  Las tres formas probadas de tratar los códigos de calidad del SIATA.
+
+Fuente de la tabla de códigos: SIATA, "Generalidades - Repositorio de Datos", P-GAA-SIATA-107, v01, 2024.

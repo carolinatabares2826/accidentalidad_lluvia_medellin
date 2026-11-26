@@ -1,0 +1,1 @@
+B (solo filas con codigo 1 o 2) | min_validos=54 | max_mm_lectura=5.0

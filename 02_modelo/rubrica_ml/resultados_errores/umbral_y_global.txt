@@ -1,0 +1,6 @@
+modelo final con lluvia: gb_lluvia; gemelo sin lluvia: gb_base
+umbral (maximiza F1 en 2018): 0.2035
+PR_AUC_final: 0.3215
+PR_AUC_base: 0.3154
+PR_AUC_tabla: 0.3143
+ROC_AUC_final: 0.7531

@@ -1,0 +1,1 @@
+C (por sensor, Tabla 4 del SIATA): p1 con codigos 1, 2, 1512, 2512, 15120, 25120; p2 con 1, 2, 1511, 2511, 15110, 25110; no se usan 151, 251, 1510 ni 2510 (ni codigos fuera de la tabla) | min_validos=54 | max_mm_lectura=5.0

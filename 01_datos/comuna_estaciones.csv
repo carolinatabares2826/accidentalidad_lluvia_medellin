@@ -1,0 +1,85 @@
+﻿comuna_cod,rank,estacion,nombre,estacion_en_comuna,propia,dist_km
+1,1,40,I.E Ciro Mendia,2,False,1.08
+1,2,16,I.E Ramon Munera Lopera,3,False,2.34
+1,3,24,I.E Republica de Uruguay,5,False,3.49
+1,4,35,I.E Joaquin Vallejo Arbelaez,8,False,3.96
+2,1,40,I.E Ciro Mendia,2,True,0.65
+2,2,24,I.E Republica de Uruguay,5,False,2.73
+2,3,16,I.E Ramon Munera Lopera,3,False,3.2
+2,4,14,Escuela El Triunfo,6,False,3.46
+3,1,16,I.E Ramon Munera Lopera,3,True,0.71
+3,2,35,I.E Joaquin Vallejo Arbelaez,8,False,1.87
+3,3,40,I.E Ciro Mendia,2,False,2.29
+3,4,24,I.E Republica de Uruguay,5,False,3.34
+4,1,40,I.E Ciro Mendia,2,False,1.88
+4,2,24,I.E Republica de Uruguay,5,False,2.02
+4,3,16,I.E Ramon Munera Lopera,3,False,2.04
+4,4,23,Instituto Jorge Robledo,11,False,2.8
+5,1,24,I.E Republica de Uruguay,5,True,0.74
+5,2,40,I.E Ciro Mendia,2,False,1.72
+5,3,14,Escuela El Triunfo,6,False,2.62
+5,4,23,Instituto Jorge Robledo,11,False,3.39
+6,1,14,Escuela El Triunfo,6,True,1.06
+6,2,24,I.E Republica de Uruguay,5,False,1.66
+6,3,40,I.E Ciro Mendia,2,False,2.79
+6,4,23,Instituto Jorge Robledo,11,False,4.45
+7,1,24,I.E Republica de Uruguay,5,False,1.54
+7,2,23,Instituto Jorge Robledo,11,False,2.36
+7,3,12,I.E Concejo de Medellin,12,False,2.52
+7,4,14,Escuela El Triunfo,6,False,3.21
+8,1,35,I.E Joaquin Vallejo Arbelaez,8,True,1.07
+8,2,46,I.E La Milagrosa,9,False,1.55
+8,3,16,I.E Ramon Munera Lopera,3,False,2.46
+8,4,45,AMVA,10,False,2.82
+9,1,46,I.E La Milagrosa,9,True,0.11
+9,2,45,AMVA,10,False,2.24
+9,3,35,I.E Joaquin Vallejo Arbelaez,8,False,2.57
+9,4,23,Instituto Jorge Robledo,11,False,3.83
+10,1,45,AMVA,10,True,0.85
+10,2,23,Instituto Jorge Robledo,11,False,1.7
+10,3,46,I.E La Milagrosa,9,False,2.24
+10,4,35,I.E Joaquin Vallejo Arbelaez,8,False,3.08
+11,1,23,Instituto Jorge Robledo,11,True,1.24
+11,2,12,I.E Concejo de Medellin,12,False,1.57
+11,3,45,AMVA,10,False,1.85
+11,4,9,Instituto Pedro Justo Berrio,16,False,2.84
+12,1,12,I.E Concejo de Medellin,12,True,0.74
+12,2,9,Instituto Pedro Justo Berrio,16,False,1.83
+12,3,23,Instituto Jorge Robledo,11,False,2.6
+12,4,17,Escuela El Corazon,13,False,2.92
+13,1,17,Escuela El Corazon,13,True,1.82
+13,2,12,I.E Concejo de Medellin,12,False,1.77
+13,3,9,Instituto Pedro Justo Berrio,16,False,2.27
+13,4,23,Instituto Jorge Robledo,11,False,3.91
+14,1,15,Colegio San Lucas,14,True,3.19
+14,2,81,Bomberos Guayabal,15,False,1.63
+14,3,46,I.E La Milagrosa,9,False,3.67
+14,4,45,AMVA,10,False,3.72
+15,1,81,Bomberos Guayabal,15,True,0.41
+15,2,45,AMVA,10,False,3.24
+15,3,9,Instituto Pedro Justo Berrio,16,False,3.96
+15,4,46,I.E La Milagrosa,9,False,3.97
+16,1,9,Instituto Pedro Justo Berrio,16,True,1.54
+16,2,81,Bomberos Guayabal,15,False,2.16
+16,3,45,AMVA,10,False,2.97
+16,4,12,I.E Concejo de Medellin,12,False,3.01
+50,1,4,I.E Hector Rogelio Montoya,50,True,1.98
+50,2,10,Escuela Rural El Boqueron,60,False,3.8
+50,3,3,Escuela Rural Yarumalito,80,False,10.26
+50,4,17,Escuela El Corazon,13,False,10.97
+60,1,10,Escuela Rural El Boqueron,60,True,5.44
+60,2,12,I.E Concejo de Medellin,12,False,3.55
+60,3,17,Escuela El Corazon,13,False,3.56
+60,4,9,Instituto Pedro Justo Berrio,16,False,4.87
+70,1,8,Escuela CEDEPRO,70,True,1.39
+70,2,9,Instituto Pedro Justo Berrio,16,False,2.14
+70,3,17,Escuela El Corazon,13,False,2.74
+70,4,81,Bomberos Guayabal,15,False,4.21
+80,1,3,Escuela Rural Yarumalito,80,True,8.39
+80,2,8,Escuela CEDEPRO,70,False,4.92
+80,3,81,Bomberos Guayabal,15,False,7.71
+80,4,9,Instituto Pedro Justo Berrio,16,False,7.75
+90,1,5,I.E Santa Elena,90,True,5.83
+90,2,46,I.E La Milagrosa,9,False,2.71
+90,3,15,Colegio San Lucas,14,False,4.3
+90,4,45,AMVA,10,False,4.62

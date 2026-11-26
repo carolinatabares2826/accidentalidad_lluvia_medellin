@@ -1,0 +1,60 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: >
+  Stack base del proyecto Lluvia y accidentalidad vial en Medellin.
+  Crea el lago de datos (bucket S3), la base de datos del catalogo (Glue)
+  y el workgroup de Athena. Mismo estilo que el stack base del profesor.
+
+Parameters:
+  Proyecto:
+    Type: String
+    Default: proyecto-lluvia
+  NombreBaseDatos:
+    Type: String
+    Default: proyecto_lluvia
+
+Resources:
+  LagoBucket:
+    Type: AWS::S3::Bucket
+    Properties:
+      # El id de la cuenta hace el nombre unico en todo AWS
+      BucketName: !Sub ${Proyecto}-lago-${AWS::AccountId}
+      BucketEncryption:
+        ServerSideEncryptionConfiguration:
+          - ServerSideEncryptionByDefault:
+              SSEAlgorithm: AES256
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        BlockPublicPolicy: true
+        IgnorePublicAcls: true
+        RestrictPublicBuckets: true
+
+  BaseDatos:
+    Type: AWS::Glue::Database
+    Properties:
+      CatalogId: !Ref AWS::AccountId
+      DatabaseInput:
+        Name: !Ref NombreBaseDatos
+        Description: Tablas del proyecto Lluvia y accidentalidad vial
+
+  GrupoAthena:
+    Type: AWS::Athena::WorkGroup
+    Properties:
+      Name: !Ref Proyecto
+      Description: Consultas del proyecto
+      State: ENABLED
+      RecursiveDeleteOption: true
+      WorkGroupConfiguration:
+        EnforceWorkGroupConfiguration: true
+        PublishCloudWatchMetricsEnabled: false
+        # Una consulta que escanee mas de 5 GB se cancela (los CSV de SIATA pesan 2.2 GB)
+        BytesScannedCutoffPerQuery: 5000000000
+        ResultConfiguration:
+          OutputLocation: !Sub s3://${LagoBucket}/athena-results/
+
+Outputs:
+  NombreBucket:
+    Value: !Ref LagoBucket
+  NombreBaseDatos:
+    Value: !Ref NombreBaseDatos
+  NombreGrupoAthena:
+    Value: !Ref GrupoAthena

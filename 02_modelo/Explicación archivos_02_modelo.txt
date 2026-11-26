@@ -1,0 +1,265 @@
+﻿APUNTES DE LA CARPETA 02_modelo  (Proyecto: Lluvia y accidentalidad vial en Medellín)
+==========================================================================================
+Cómo leer este documento
+- Primero la IDEA GENERAL y los CONCEPTOS (sin ellos los números no se entienden), luego cada archivo.
+- Por archivo: QUÉ ES / QUÉ HACE / CÓMO SE HACE / POR QUÉ SE HIZO ASÍ (LÓGICA) / CÓMO LEER LOS RESULTADOS / LÍMITES.
+- (*) = mi lectura de la intención del diseño. "Decisión nuestra" = la tomó el equipo.
+- Los resultados del modelo CON lluvia los corrí yo con la regla C (pandas 3.0.5, scikit-learn 1.9.1);
+  con esas versiones se reprodujo exactamente el resultado anterior (regla A). Los resultados del modelo
+  BASE (resultados_base) NO los volví a correr: son los que ya tenían.
+- Los resultados son ASOCIACIONES observadas, no causas.
+
+------------------------------------------------------------------------------------------
+0. LA IDEA GENERAL EN POCAS LÍNEAS
+------------------------------------------------------------------------------------------
+PREGUNTA: dada una comuna y una hora, ¿cuál es la probabilidad de que haya al menos un accidente?
+  (tarea de ML: CLASIFICACIÓN BINARIA; y = 1 si hubo accidente, 0 si no; cada fila = una comuna en una hora).
+
+PLAN:
+  1) Un modelo BASE que solo conoce el calendario (hora, día, mes, festivo, comuna, año). Es "el techo sin lluvia".
+  2) Un modelo CON LLUVIA: lo mismo + las variables de lluvia.
+  3) Compararlos en las MISMAS filas y ver si la lluvia mejora la predicción.
+
+RESPUESTA CORTA: mejora, pero muy poco (entre +0,002 y +0,005 de PR-AUC en 2019), y la mejora es
+  estadísticamente distinguible de cero. El calendario explica casi todo lo que el modelo puede predecir.
+
+------------------------------------------------------------------------------------------
+1. CONCEPTOS QUE HAY QUE ENTENDER
+------------------------------------------------------------------------------------------
+ENTRENAR / PROBAR (train / test)
+  Se "entrena" el modelo con datos pasados y se "prueba" con datos que nunca vio. Si se probara con los
+  mismos datos de entrenamiento, el resultado sería engañoso (como un examen con las preguntas ya vistas).
+
+VALIDACIÓN TEMPORAL (por qué NO se mezclan los años al azar)
+  Aquí se entrena con 2014-2018 y se prueba en 2019. El modelo real siempre predice el FUTURO con datos del
+  PASADO; mezclar años al azar dejaría que el modelo "espíe" el futuro (fuga de información).
+  Además se prueba en 2020 (pandemia: cambió todo) y en 2021 enero-junio, como "prueba de robustez".
+  (2021 solo hasta junio porque el último trimestre tiene más accidentes sin comuna asignada.)
+
+DESBALANCE DE CLASES / PREVALENCIA
+  Solo ~12,5 % de las celdas comuna-hora tienen un accidente. Prevalencia = ese 12,5 %.
+  Un modelo que dijera siempre "no habrá accidente" acertaría 87,5 % y sería inútil: por eso la exactitud
+  (accuracy) NO sirve aquí y se usan otras métricas.
+
+PR-AUC (la métrica principal)  [área bajo la curva precisión-recall]
+  Mide qué tan bien el modelo pone los casos con accidente por encima de los que no lo tienen, y se
+  concentra en la clase rara. Un modelo al azar da PR-AUC = prevalencia (~0,125). Entonces 0,316 es ~2,5
+  veces mejor que el azar. Va de 0 a 1; más alto es mejor.
+  Por qué esta y no otra: porque la clase positiva es rara. (*) Con costos de error distintos (perder un
+  accidente vs. una falsa alarma) habría que justificarla aún más; eso todavía falta.
+
+ROC-AUC  Probabilidad de que el modelo ponga un caso "con accidente" por encima de uno "sin accidente".
+  0,5 = azar; 1 = perfecto. Menos sensible al desbalance que la exactitud, pero más "optimista" que PR-AUC.
+
+LOG LOSS y BRIER  Miden qué tan buenas son las PROBABILIDADES (no solo el orden). MÁS BAJO = MEJOR.
+  Sirven para saber si, cuando el modelo dice "30 %", realmente pasa ~30 % de las veces.
+
+CAPTURA TOP 10 %
+  Se ordenan todas las celdas de la más a la menos riesgosa según el modelo y se toma el 10 % superior.
+  La métrica es qué fracción de TODAS las celdas con accidente cae en ese 10 %. Al azar sería 10 %.
+  Con el modelo: ~29 % (casi 3 veces mejor que el azar). Es la métrica más fácil de convertir a una decisión
+  ("si solo pudiéramos vigilar el 10 % de las celdas, cubriríamos ~29 % de los accidentes").
+
+PRECISIÓN / RECALL / F1 / UMBRAL  (solo en el modelo base)
+  Para convertir una probabilidad en un "sí/no" hace falta un umbral. El umbral se elige con 2018 para
+  maximizar F1 (balance entre precisión y recall) y no se toca al probar en 2019.
+
+BASELINE (línea base)
+  Un modelo muy simple contra el cual comparar. Si el modelo sofisticado no lo supera, no vale la pena.
+  Aquí hay dos: "prevalencia" (siempre la misma probabilidad) y "tabla histórica" (promedio de accidentes
+  por comuna, hora y tipo de día).
+
+REGRESIÓN LOGÍSTICA
+  Modelo clásico para clasificación: calcula una suma ponderada de las variables y la convierte en
+  probabilidad. Sus coeficientes se pueden leer (cuál sube o baja el riesgo).
+  - ADITIVA: cada variable suma su efecto por separado (hora + día + mes + comuna + ...).
+  - CON INTERACCIONES: además permite que el efecto de una variable dependa de otra (ej. la hora importa
+    distinto en día laboral que en domingo).
+
+GRADIENT BOOSTING  (HistGradientBoostingClassifier)
+  Un ENSAMBLE: muchos árboles de decisión pequeños, cada uno corrige los errores del anterior. Captura
+  relaciones complicadas sin que uno las describa. Es menos legible que la logística.
+
+BOOTSTRAP POR SEMANAS (el intervalo de confianza)
+  Para saber si la mejora de la lluvia es real o suerte, se vuelve a calcular la diferencia 200 veces con
+  muestras re-armadas de SEMANAS completas (las horas de una misma semana no son independientes).
+  El resultado es un intervalo de confianza al 95 %. Si el intervalo NO incluye el cero, la mejora se
+  distingue de cero ("la lluvia aporta"). No significa que sea grande: puede ser pequeña y real.
+
+------------------------------------------------------------------------------------------
+2. modelo_base_sin_lluvia.py
+------------------------------------------------------------------------------------------
+QUÉ ES
+  El modelo de referencia: predice accidentes solo con calendario. Es el "techo sin lluvia".
+
+QUÉ HACE
+  Entrena 5 modelos, los prueba y guarda métricas y gráficos en resultados_base/.
+
+CÓMO SE HACE
+  1) Lee la grilla (sin lluvia) y EXCLUYE los corregimientos 50, 70 y 90 (casi sin accidentes).
+  2) Prepara variables (función preparar):
+       tipo_dia   = "dom_fest" (domingo o festivo), "sab" o "laboral".
+       franja     = madrugada (0-5 h), pico_am (6-8), dia (9-15), pico_pm (16-19), noche (20-23).
+       anio_c     = año - 2014 (para que el año sea un número pequeño).
+       cruces     = hora x tipo_dia, comuna x franja, comuna x tipo_dia.
+  3) Elige el umbral: entrena 2014-2017, predice 2018, y busca el umbral que maximiza F1.
+  4) Modelo final: entrena 2014-2018 y evalúa en 2019 (prueba), 2020 y 2021 ene-jun.
+  5) Guarda métricas, curvas precisión-recall, calibración y los coeficientes de la logística aditiva.
+  Los 5 modelos:
+     prevalencia           Siempre la misma probabilidad (el piso).
+     tabla_historica       Promedio histórico por comuna x hora x tipo de día.
+     logit_aditiva         Logística con hora, día, mes, comuna, festivo y año.
+     logit_interacciones   Logística aditiva + los 3 cruces.
+     gradient_boosting     Árboles potenciados con las mismas variables (el ensamble).
+
+POR QUÉ SE HIZO ASÍ (LÓGICA)
+  - Primero SIN lluvia: para saber cuánto puede predecir el calendario solo. La lluvia solo vale si mejora
+    sobre eso.
+  - Varias familias de modelos: simple (tabla), lineal (logística) y ensamble (gradient boosting). Así no se
+    depende de un solo modelo y se ve si la complejidad aporta.
+  - Validación temporal con 2019 intacto: el umbral se elige con 2018 y 2019 se usa UNA vez para evaluar.
+  - Las franjas: el tráfico y el riesgo cambian por momento del día (hora pico vs. madrugada).
+  - Excluir 50, 70 y 90: casi no tienen accidentes; en esas celdas no hay nada que aprender. (decisión nuestra)
+
+CÓMO LEER resultados_base/metricas.csv  (2019, prueba)
+                          PR-AUC   ROC-AUC   Captura top 10 %
+   prevalencia (azar)     0,1258    0,500      0,037
+   tabla histórica        0,3145    0,751      0,291
+   logística aditiva      0,3062    0,744      0,285
+   logística interacciones 0,3161   0,752      0,292
+   gradient boosting      0,3151    0,751      0,291
+  LECTURA HONESTA: los cuatro modelos "reales" quedan entre 0,306 y 0,316; la tabla histórica simple casi
+  empata con los modelos complicados. Es decir: el calendario tiene una estructura fuerte (hora, día,
+  comuna) y ya una tabla de promedios la captura casi toda. Eso se dice así en la sustentación.
+  En 2020 y 2021 el PR-AUC baja (~0,24-0,25): el comportamiento cambió con la pandemia y el modelo,
+  entrenado hasta 2018, se desactualiza.
+
+OTROS ARCHIVOS DE resultados_base/
+  fig_pr_2019.png                 Curvas precisión-recall de los modelos en 2019.
+  fig_calibracion_2019.png        "Cuando el modelo dice X %, ¿pasa X %?" La cercanía a la diagonal es buena.
+  fig_coef_hora.png               Efecto de cada hora del día en la logística aditiva.
+  coeficientes_logit_aditiva.csv  Todos los coeficientes ordenados. Positivo = sube el riesgo, negativo = lo baja
+                                  (respecto a la categoría de referencia). Ejemplos: la comuna 10 (+1,42) y
+                                  las 17-18 h (+0,66 y +0,63) suben el riesgo; las 2-3 de la madrugada
+                                  (-1,62 y -1,78) y los corregimientos 60 y 80 lo bajan mucho.
+
+------------------------------------------------------------------------------------------
+3. modelo_con_lluvia.py
+------------------------------------------------------------------------------------------
+QUÉ ES
+  La comparación central del proyecto: ¿mejora la predicción al agregar la lluvia?
+
+QUÉ HACE
+  Entrena 5 modelos (base y con lluvia), los evalúa en 2019, 2020 y 2021, y calcula si la diferencia es real.
+
+CÓMO SE HACE
+  1) Lee grilla_con_lluvia.csv.gz, excluye 50, 70 y 90 y quita las filas SIN dato de lluvia (en todas las
+     comparaciones, para que sean sobre EXACTAMENTE las mismas filas).
+  2) Crea las variables de lluvia en escala logarítmica, log(1 + mm):
+       ll  (lluvia de la hora), ll3, ll6, ll24 (acumulados), secas (horas secas), llueve (0/1).
+       ll_<franja> y ll3_<franja>: la lluvia de la hora y de 3 horas "separada por franja" (5 franjas),
+       para que el modelo pueda dejar que la lluvia pese distinto en hora pico que en la madrugada.
+  3) Cinco modelos:
+       base_logit              Logística con interacciones, SIN lluvia.
+       lluvia_logit            La misma + variables de lluvia.
+       lluvia_x_franja_logit   La misma + lluvia + lluvia por franja.
+       base_gb                 Gradient boosting SIN lluvia.
+       lluvia_gb               Gradient boosting CON lluvia.
+  4) Entrena con 2014-2018 y evalúa en 2019 (prueba), 2020 y 2021 enero-junio.
+  5) Bootstrap por semanas (200 repeticiones): la diferencia de PR-AUC en 2019 (con lluvia - base) y su IC95.
+  6) Guarda métricas, diferencias, coeficientes de lluvia y la figura.
+
+POR QUÉ SE HIZO ASÍ (LÓGICA)
+  - Mismas filas para todos: si el modelo con lluvia se probara en menos filas, la comparación no sería justa.
+  - Pares "base vs con lluvia" de la MISMA familia (logística con logística, boosting con boosting): la
+    única diferencia entre ambos es la lluvia, así que la mejora se le puede atribuir a ella.
+  - log(1 + mm): un aguacero enorme no pesa desproporcionadamente frente a una lluvia moderada, y el 0 queda en 0.
+  - Lluvia por franja: la lluvia puede importar distinto según el momento del día (hipótesis que se prueba).
+  - Intervalo por semanas y no por filas: las horas de una semana están relacionadas entre sí; tratarlas como
+    independientes daría intervalos demasiado optimistas.
+  - Usa el MISMO diseño que el base para que ambos sean comparables.
+
+CÓMO LEER resultados_lluvia/ (regla C; 2019, prueba)
+                              PR-AUC   ROC-AUC   Captura top 10 %
+   base_logit                 0,3160    0,7528      0,2931
+   lluvia_logit               0,3183    0,7533      0,2942
+   lluvia_x_franja_logit      0,3192    0,7535      0,2954
+   base_gb                    0,3156    0,7517      0,2927
+   lluvia_gb                  0,3207    0,7531      0,2952
+
+  Diferencia de PR-AUC en 2019 (con lluvia - base), con IC95 por semanas (diferencias_bootstrap.txt):
+     lluvia_logit           vs base_logit  : +0,0023   [+0,0013 ; +0,0033]  -> la lluvia aporta
+     lluvia_x_franja_logit  vs base_logit  : +0,0032   [+0,0017 ; +0,0049]  -> la lluvia aporta
+     lluvia_gb              vs base_gb     : +0,0051   [+0,0030 ; +0,0073]  -> la lluvia aporta
+
+  CÓMO INTERPRETARLO (sin exagerar):
+   - "La lluvia aporta" = la mejora es real (no es suerte), porque el intervalo no incluye el cero.
+   - Pero es PEQUEÑA: de 0,316 a 0,321 como máximo. No cambia radicalmente la predicción. En la captura del
+     10 % superior, pasa de 29,3 % a 29,5 %.
+   - En 2020 y 2021 la diferencia es prácticamente nula (2020: el boosting con lluvia queda incluso por
+     debajo de su base: 0,2365 vs 0,2386; 2021: ~+0,001). Para esos años el script NO calcula intervalos.
+   - Con las tres reglas de calidad (A, B, C) la conclusión es la misma.
+   - Se quitaron 46.475 filas sin dato de lluvia (3,8 %); con la regla A eran 13.228 (1,08 %). Motivo: la
+     lluvia de 24 horas falta si falta CUALQUIER hora de la ventana.
+
+  coeficientes_lluvia.csv  (de la logística con franjas; variables estandarizadas)
+     llueve +0,052 | ll3_pico_am +0,048 | ll3 +0,016 | ... | secas -0,026 | ll24 -0,021 | ll_madrugada -0,020
+     CUIDADO: estos coeficientes NO se leen uno a uno como "efecto de X". Las variables de lluvia están muy
+     relacionadas entre sí (la lluvia de 3 h incluye la de la hora, etc.), y un coeficiente aislado puede
+     engañar. Sirven para ver el conjunto, no para afirmar "la lluvia de 24 h reduce los accidentes".
+
+  fig_pr_auc.png   Barras de PR-AUC por modelo y periodo (2019, 2020, 2021).
+
+------------------------------------------------------------------------------------------
+4. guardar_modelo.py  y  modelo_sin_lluvia.joblib
+------------------------------------------------------------------------------------------
+QUÉ ES
+  guardar_modelo.py entrena el modelo de referencia (logística CON interacciones, SIN lluvia) y lo guarda en
+  el archivo modelo_sin_lluvia.joblib.
+
+QUÉ HACE / CÓMO
+  Entrena con 2014 hasta 2019 (por defecto, parámetro --hasta) y guarda en un paquete: el modelo
+  (pipeline), las columnas que usa, la lista de comunas, el año hasta el que se entrenó, la prevalencia y
+  una nota. (Según el código; no pude abrir el .joblib aquí porque la librería no está instalada.)
+
+POR QUÉ SE HIZO ASÍ (LÓGICA)
+  - El tablero necesita un modelo ya entrenado para el "simulador" (¿qué riesgo hay en tal comuna y hora?);
+    no puede reentrenar cada vez que se abre.
+  - Se entrena hasta 2019 y no hasta 2018 para aprovechar toda la información anterior a la pandemia. Las
+    métricas OFICIALES siguen siendo las de entrenar 2014-2018 y probar 2019.
+  - Se guardó la logística con interacciones por ser el modelo mejor o igual y legible. (*)
+
+LÍMITES IMPORTANTES
+  - Este modelo es SIN lluvia. Para un proyecto sobre lluvia, el modelo "en uso" debería ser el que la
+    incluye; hoy el tablero usa este. Es una brecha a cerrar.
+  - La variable año se extrapola linealmente para años posteriores a 2019 (lo dice la nota del archivo):
+    sirve para el ejercicio, no para predecir años lejanos.
+
+------------------------------------------------------------------------------------------
+5. LÍMITES GENERALES DEL MODELO (para decir en voz alta)
+------------------------------------------------------------------------------------------
+1. Solo usa calendario y lluvia: no incluye tráfico, eventos, estado de las vías ni número de vehículos.
+2. Predice a nivel de comuna y hora (muy agregado), no a nivel de calle o de accidente individual.
+3. Solo hay accidentes REGISTRADOS en MEData, que terminan en septiembre de 2021.
+4. Se evalúa con un solo año de prueba (2019); 2020 y 2021 son de otro contexto (pandemia).
+5. Los hiperparámetros (ajustes internos de los modelos) están FIJOS; no se hizo una búsqueda
+   sistemática ni validación cruzada. Esto es una brecha frente a lo que pide la rúbrica de ML.
+6. No hay todavía diagnóstico de sesgo vs. varianza (curvas de aprendizaje) ni análisis de errores por
+   segmentos (comuna, franja, lluvia/seco).
+7. La mejora por lluvia es pequeña; la lluvia de una estación se toma como la de toda la comuna.
+8. Asociaciones, no causas: el modelo no prueba que la lluvia CAUSE accidentes.
+9. Los números con lluvia se obtuvieron con pandas 3.0.5 y scikit-learn 1.9.1; en otras versiones pueden variar
+   en la tercera o cuarta cifra decimal.
+
+------------------------------------------------------------------------------------------
+6. FRASES CLAVE PARA LA SUSTENTACIÓN
+------------------------------------------------------------------------------------------
+- "El problema es clasificación binaria: ¿hay al menos un accidente en esta comuna y hora?"
+- "Validamos en el tiempo: entrenamos con 2014-2018 y probamos en 2019, sin mezclar años."
+- "Usamos PR-AUC porque solo ~12,5 % de las horas tiene accidente."
+- "El calendario ya predice casi todo: una tabla histórica simple (0,3145) casi empata con los modelos
+  complejos (0,3161)."
+- "Agregar la lluvia mejora el PR-AUC entre +0,002 y +0,005, y esa mejora se distingue de cero, pero es
+  pequeña."
+- "Probamos tres reglas de calidad de los datos del SIATA y la conclusión no cambia."
+- "Son asociaciones observadas, no causas."

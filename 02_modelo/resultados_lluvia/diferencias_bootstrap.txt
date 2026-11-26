@@ -1,0 +1,4 @@
+Diferencia de PR-AUC en 2019 (modelo con lluvia menos modelo base) e intervalo de confianza al 95 % por semanas:
+  lluvia_logit vs base_logit: +0.0023  IC95 [+0.0013, +0.0033]  -> la lluvia aporta
+  lluvia_x_franja_logit vs base_logit: +0.0032  IC95 [+0.0017, +0.0049]  -> la lluvia aporta
+  lluvia_gb vs base_gb: +0.0051  IC95 [+0.0030, +0.0073]  -> la lluvia aporta

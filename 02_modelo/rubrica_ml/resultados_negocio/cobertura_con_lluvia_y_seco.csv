@@ -1,0 +1,19 @@
+periodo,subconjunto,metodo,horas,frecuencia_real,cobertura_top10
+2019 (prueba),horas con lluvia (llueve = 1),tabla historica (alternativa actual),14240,0.1244,0.3281
+2019 (prueba),horas con lluvia (llueve = 1),modelo base (sin lluvia),14240,0.1244,0.3247
+2019 (prueba),horas con lluvia (llueve = 1),modelo final (con lluvia),14240,0.1244,0.3309
+2019 (prueba),horas secas,tabla historica (alternativa actual),139321,0.1254,0.2885
+2019 (prueba),horas secas,modelo base (sin lluvia),139321,0.1254,0.2915
+2019 (prueba),horas secas,modelo final (con lluvia),139321,0.1254,0.2903
+2020 (pandemia),horas con lluvia (llueve = 1),tabla historica (alternativa actual),14998,0.0868,0.2988
+2020 (pandemia),horas con lluvia (llueve = 1),modelo base (sin lluvia),14998,0.0868,0.2926
+2020 (pandemia),horas con lluvia (llueve = 1),modelo final (con lluvia),14998,0.0868,0.2965
+2020 (pandemia),horas secas,tabla historica (alternativa actual),138304,0.0995,0.2801
+2020 (pandemia),horas secas,modelo base (sin lluvia),138304,0.0995,0.2803
+2020 (pandemia),horas secas,modelo final (con lluvia),138304,0.0995,0.2797
+2021 ene-jun,horas con lluvia (llueve = 1),tabla historica (alternativa actual),9128,0.1039,0.2985
+2021 ene-jun,horas con lluvia (llueve = 1),modelo base (sin lluvia),9128,0.1039,0.3027
+2021 ene-jun,horas con lluvia (llueve = 1),modelo final (con lluvia),9128,0.1039,0.3038
+2021 ene-jun,horas secas,tabla historica (alternativa actual),67023,0.1038,0.2784
+2021 ene-jun,horas secas,modelo base (sin lluvia),67023,0.1038,0.2821
+2021 ene-jun,horas secas,modelo final (con lluvia),67023,0.1038,0.282

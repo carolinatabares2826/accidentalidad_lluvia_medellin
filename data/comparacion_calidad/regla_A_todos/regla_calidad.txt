@@ -1,0 +1,1 @@
+A (todos los codigos, con dato plausible) | min_validos=54 | max_mm_lectura=5.0

@@ -1,0 +1,37 @@
+A. Acierto (accidente que el modelo habia marcado, con lluvia)
+  sabado 2019-08-17 a las 18:00, comuna Castilla (sab). Lluvia: 2.79 mm esta hora, 5.71 mm en 3 h, 5.71 mm en 24 h, 0 horas secas antes. Hubo accidente.
+  Probabilidad del modelo final: 39.0%; del modelo sin lluvia: 28.4%; de una hora-comuna tipica del anio: 7.9%. Lo que mas sube el riesgo: Comuna (x2.70), Hora del dia (x1.54), Lluvia (x1.19). 
+  Efecto de la lluvia sobre las probabilidades (logistica): x1.19
+
+B. Falsa alarma (riesgo muy alto y no paso nada)
+  jueves 2019-10-10 a las 18:00, comuna La Candelaria (laboral). Lluvia: 0.00 mm esta hora, 0.00 mm en 3 h, 0.00 mm en 24 h, 50 horas secas antes. No hubo accidente.
+  Probabilidad del modelo final: 51.7%; del modelo sin lluvia: 53.8%; de una hora-comuna tipica del anio: 7.9%. Lo que mas sube el riesgo: Comuna (x5.99), Hora del dia (x2.25). 
+  Efecto de la lluvia sobre las probabilidades (logistica): x0.98
+
+C. Accidente no previsto (hora que parecia de bajo riesgo)
+  domingo 2019-12-15 a las 23:00, comuna Belen (dom_fest). Lluvia: 0.00 mm esta hora, 0.00 mm en 3 h, 3.05 mm en 24 h, 21 horas secas antes. Hubo accidente.
+  Probabilidad del modelo final: 6.5%; del modelo sin lluvia: 7.7%; de una hora-comuna tipica del anio: 7.9%. Lo que mas sube el riesgo: Comuna (x1.32). Lo que mas lo baja: Hora del dia (x0.64), Mes (x0.96). 
+  Efecto de la lluvia sobre las probabilidades (logistica): x0.97
+
+D. La hora en que la lluvia mas cambio la prediccion
+  lunes 2019-04-22 a las 07:00, comuna Laureles Estadio (laboral). Lluvia: 0.89 mm esta hora, 21.84 mm en 3 h, 33.15 mm en 24 h, 0 horas secas antes. No hubo accidente.
+  Probabilidad del modelo final: 55.1%; del modelo sin lluvia: 43.3%; de una hora-comuna tipica del anio: 7.9%. Lo que mas sube el riesgo: Lluvia (x3.57), Comuna (x3.03), Hora del dia (x2.57). 
+  Efecto de la lluvia sobre las probabilidades (logistica): x3.57
+
+CONTEXTO DEL CASO D
+  El caso D es el extremo por construccion. En las 14,240 horas-comuna de 2019 con lluvia en la hora, la lluvia cambia las probabilidades de la logistica (frente a la logistica sin lluvia) en una mediana de x1.15; el 90 % de esas horas queda entre x0.99 y x1.34; el maximo es x3.46.
+
+
+LISTA DE RIESGO DE UN DIA
+  Dia elegido por regla (el dia laboral de 2019 con mas horas-comuna con lluvia): lunes 2019-04-01. Ese dia hubo 432 horas-comuna, 50 con accidente. Se marcan las 43 de mayor riesgo (10 %): 20 tuvieron accidente (40% de las horas con accidente del dia; al azar se esperaria 10 %).
+ hora        comuna  lluvia_mm  prob_sin_lluvia  prob_modelo_final  hubo_accidente  n_accidentes
+17:00 La Candelaria      3.175            0.557              0.557               1             1
+07:00 La Candelaria      0.000            0.545              0.545               0             0
+18:00 La Candelaria     15.240            0.528              0.538               1             2
+06:00      Castilla      0.000            0.480              0.535               1             1
+06:00 La Candelaria      0.000            0.513              0.507               1             3
+07:00      Castilla      0.000            0.495              0.505               0             0
+16:00 La Candelaria      0.381            0.507              0.504               1             2
+13:00      Castilla      0.635            0.344              0.487               1             1
+08:00 La Candelaria      0.000            0.507              0.487               0             0
+15:00 La Candelaria      4.064            0.474              0.483               1             1
