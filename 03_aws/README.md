@@ -18,7 +18,7 @@ El proyecto estudia si la lluvia se asocia con más accidentes viales en Medell�
 | Lluvia (SIATA) | Lecturas de pluviómetros cada pocos minutos, 20 estaciones | 1.697 CSV; 2.289.256.810 bytes (2,3 GB); 69.399.485 lecturas |
 
 El pipeline toma los CSV originales, los limpia y los une con Spark, deja una tabla comuna x hora lista para modelar, guarda el modelo entrenado, lo publica en una API,
-guarda sus predicciones en una tabla que se consulta con SQL y las muestra en un tablero.
+guarda sus predicciones en una tabla que se consulta con SQL y las muestra en un tablero, que además lee de AWS la tabla de víctimas de sus gráficas.
 
 **Tipo de procesamiento: por lotes.** Los datos son históricos y llegan en archivos, no en un flujo continuo, así que no se necesita streaming. El paso pesado (69 millones de lecturas) se hace con Spark, que lee todos los archivos en paralelo.
 
@@ -30,20 +30,24 @@ flowchart LR
     MEDATA["MEData<br/>accidentes"] --> RAW
     RAW["S3 raw/<br/>CSV originales"] --> J1["Glue job 1<br/>lluvia por estación y hora"]
     RAW --> J2["Glue job 2<br/>accidentes limpios"]
+    RAW --> J4["Glue job 4 (Python shell)<br/>tabla de víctimas del tablero"]
     J1 --> SIL["S3 silver/<br/>Parquet"]
     J2 --> SIL
     SIL --> J3["Glue job 3<br/>grilla comuna x hora con lluvia"]
     J3 --> GOLD["S3 gold/<br/>Parquet e Iceberg"]
-    SF["Step Functions<br/>orquesta los 3 jobs"] -.-> J1
+    J4 --> GOLD
+    SF["Step Functions<br/>orquesta los 4 jobs"] -.-> J1
     SF -.-> J2
     SF -.-> J3
+    SF -.-> J4
     RAW --> ATH
     SIL --> ATH
     GOLD --> ATH["Athena<br/>consultas SQL y catálogo"]
     ENT["Entrenamiento en el computador<br/>con la grilla local, idéntica a gold"] --> MOD["S3 models/<br/>modelo versionado"]
     MOD --> LAM["Lambda<br/>api-modelo-accidentes"]
-    LAM --> API["API Gateway<br/>POST /predecir y GET /salud"]
-    API --> DASH["Tablero Streamlit<br/>pestaña Simulador"]
+    GOLD --> LAM
+    LAM --> API["API Gateway<br/>POST /predecir, GET /salud<br/>y GET /datos/victimas"]
+    API --> DASH["Tablero Streamlit<br/>datos de las gráficas y Simulador"]
     ENT --> PRED["S3 gold/predicciones/<br/>Parquet"]
     PRED --> ATH
 ```
@@ -53,10 +57,10 @@ flowchart LR
 | **S3, por zonas** (`raw/`, `silver/`, `gold/`, `models/`) | Guarda todos los datos | Almacenamiento duradero y barato. Separar el dato original (`raw`), el limpio (`silver`) y el listo para modelar (`gold`) permite reconstruir todo desde `raw`, que nunca se modifica |
 | **Parquet particionado por año** | Formato de `silver` y `gold` | Es columnar y comprimido: Athena y Spark leen solo las columnas y los años que necesitan, en vez del archivo completo |
 | **Athena + catálogo de Glue** | Consultas SQL sobre S3 y registro de tablas | No hay servidores que administrar y se paga por los datos que escanea cada consulta; sirve para explorar y para verificar cada capa |
-| **Glue (PySpark)** | Los tres jobs de procesamiento | Procesamiento distribuido sin administrar un cluster; escala agregando workers si los datos crecen |
+| **Glue** | Cuatro jobs de procesamiento: tres de PySpark y uno de Python shell (la tabla de víctimas del tablero, un CSV de 54 MB que no necesita Spark) | Procesamiento sin administrar servidores; el de Spark es distribuido y escala agregando workers si los datos crecen |
 | **Step Functions** | Encadena los jobs | Ejecuta en paralelo los que no dependen entre sí, espera a que cada uno termine y se detiene si alguno falla |
 | **Iceberg** | Formato de la tabla de oro | Guarda versiones de la tabla: permite corregir una celda con `UPDATE` y consultar cómo era antes |
-| **Lambda + API Gateway** | Publican el modelo | Servir el modelo sin servidor: se paga solo cuando alguien lo consulta |
+| **Lambda + API Gateway** | Publican el modelo y entregan la tabla de víctimas del tablero | Servir sin servidor: se paga solo cuando alguien lo consulta |
 
 ## 3. Organización del bucket
 
@@ -70,10 +74,9 @@ s3://proyecto-integrador-accidentes/
   gold/grilla_con_lluvia/anio=<año>/          grilla comuna x hora con lluvia (Parquet)
   gold/grilla_iceberg/                        la misma grilla como tabla Iceberg
   gold/predicciones/version_modelo=v1/anio=<año>/   predicciones del modelo (Parquet)
+  gold/tablero_victimas/                      tabla de víctimas del tablero (CSV comprimido) y su resumen
   models/gb_lluvia/v1/                        modelo versionado y su ficha
   lambda_layers/                              capa de Lambda con scikit-learn
-  scripts/                                    scripts de los jobs de Glue
-  athena-results/                             resultados de las consultas de Athena
 ```
 
 ## 4. Antes de empezar
@@ -81,7 +84,7 @@ s3://proyecto-integrador-accidentes/
 - Una cuenta de AWS y la región **us-east-1 (N. Virginia)**.
 - Los datos originales descargados: los CSV del SIATA, `Mede_Victimas_inci.csv` de MEData y el archivo `01_preparacion_datos/comuna_estaciones.csv` (estaciones de cada comuna) de este repositorio.
 - En el computador: Python 3.11 con `pandas`, `numpy`, `scikit-learn`, `joblib` y `pyarrow`, y los archivos de `data/procesado/` que genera el proyecto.
-- Nombres que usa esta guía: bucket `proyecto-integrador-accidentes`, base de datos `proyecto_lluvia`, workgroup de Athena `proyecto-lluvia`, rol de Glue `rol-glue-proyecto-lluvia`.
+- Nombres que usa esta guía: bucket `proyecto-integrador-accidentes`, base de datos `proyecto_lluvia`, workgroup de Athena `primary` (el que trae la cuenta), rol de Glue `rol-glue-proyecto-lluvia`.
 
 ---
 
@@ -98,9 +101,9 @@ s3://proyecto-integrador-accidentes/
 
 ### Paso 2: workgroup de Athena y base de datos
 
-- **Qué:** un workgroup propio del proyecto y una base de datos donde se registran las tablas.
-- **Por qué:** el workgroup separa las consultas del proyecto, guarda sus resultados en un lugar fijo y limita cuántos datos puede escanear cada consulta (Athena cobra por datos escaneados). La base de datos es el catálogo que le dice a Athena qué tablas hay y dónde están los archivos.
-- **Cómo:** Athena → Workgroups → Create workgroup `proyecto-lluvia`, resultados en `s3://proyecto-integrador-accidentes/athena-results/` y límite de 5 GB por consulta. Luego, en el editor, con ese workgroup:
+- **Qué:** usar el workgroup `primary` de Athena y crear una base de datos donde se registran las tablas.
+- **Por qué:** el workgroup es el espacio donde Athena ejecuta las consultas. Usamos el que viene por defecto (`primary`), sin tope de datos escaneados: Athena cobra por datos escaneados, pero las consultas de este proyecto leen pocos megabytes. Los resultados de cada consulta se guardan en un bucket de S3 de la cuenta. La base de datos es el catálogo que le dice a Athena qué tablas hay y dónde están los archivos.
+- **Cómo:** Athena → *Query editor* con el workgroup `primary`. La carpeta de resultados se ve y se cambia en la pestaña *Query settings* (campo *Query result location*). Luego, en el editor:
   ```sql
   CREATE DATABASE proyecto_lluvia;
   ```
@@ -133,7 +136,7 @@ s3://proyecto-integrador-accidentes/
 ### Paso 5: tabla bronze de accidentes
 
 - **Qué:** una tabla de Athena sobre `raw/accidentes/`, con las 19 columnas del CSV original como texto.
-- **Por qué:** igual que el paso anterior: ver el archivo tal como llegó. Aquí se descubre que `Mede_Victimas_inci.csv` tiene 1.048.317 filas pero solo 235.843 traen datos; las otras 812.474 están completamente vacías (relleno de la exportación a Excel). El bronce las conserva y la limpieza las quita después.
+- **Por qué:** igual que el paso anterior: ver el archivo tal como llegó. Aquí se ve que `Mede_Victimas_inci.csv` tiene 1.048.317 filas pero solo 235.843 traen datos; las otras 812.474 están completamente vacías (relleno de la exportación a Excel). El bronce las conserva y la limpieza las quita después.
 - **Cómo:** ejecutar, una sentencia a la vez, [`queries/02_bronze_accidentes.sql`](queries/02_bronze_accidentes.sql).
 - **Resultado:** 1.048.317 filas en total y 235.843 con año: 2014: 31.411; 2015: 32.622; 2016: 33.791; 2017: 31.658; 2018: 29.082; 2019: 31.875; 2020: 23.676; 2021: 21.727. Una fila de 2019 (una dirección hecha solo de comillas y barras) la lee corrida el lector de CSV de Athena y queda en una fila aparte sin año; por eso 2019 muestra 31.875 y no 31.876. El paso siguiente (Spark) la lee bien.
 
@@ -158,11 +161,10 @@ s3://proyecto-integrador-accidentes/
 
 Los tres jobs se crean igual; solo cambia el script:
 
-1. En S3 se sube el script a la carpeta `scripts/` del bucket.
-2. Glue → ETL jobs → *Script editor*, motor **Spark**, y se pega o sube el script.
-3. En *Job details*: nombre del job, rol `rol-glue-proyecto-lluvia`, **Glue 4.0**, tipo de worker **G.1X**, **5 workers**, reintentos **0** y timeout de **30 minutos** (evita que un job se quede corriendo y cobrando).
-4. En *Advanced properties → Job parameters*: clave `--BUCKET`, valor `proyecto-integrador-accidentes`.
-5. *Run*, y se sigue el estado en la pestaña *Runs*. El job imprime al final una línea `RESUMEN glue` con sus totales (en CloudWatch, *Output logs*).
+1. Glue → ETL jobs → *Script editor*, motor **Spark**, *Start fresh*, y se pega el script (Glue lo guarda junto con el job).
+2. En *Job details*: nombre del job, rol `rol-glue-proyecto-lluvia`, **Glue 4.0**, tipo de worker **G.1X**, **5 workers**, reintentos **0** y timeout de **30 minutos** (evita que un job se quede corriendo y cobrando).
+3. En *Advanced properties → Job parameters*: clave `--BUCKET`, valor `proyecto-integrador-accidentes`.
+4. *Run*, y se sigue el estado en la pestaña *Runs*. El job imprime al final una línea `RESUMEN glue` con sus totales (en CloudWatch, *Output logs*).
 
 ### Paso 7: job 1, lluvia de minuto a hora por estación
 
@@ -199,10 +201,10 @@ Los tres jobs se crean igual; solo cambia el script:
 
 ### Paso 11: orquestación con Step Functions
 
-- **Qué:** una máquina de estados *Standard* llamada `pipeline-lluvia-accidentes` que encadena los tres jobs: `lluvia_estacion_hora` y `accidentes_silver` corren **en paralelo** (no dependen entre sí) y, cuando los dos terminan, corre `grilla_con_lluvia`.
-- **Por qué:** una sola ejecución reconstruye `silver` y `gold` desde `raw/`, sin lanzar los jobs a mano ni vigilar cuándo termina cada uno. Cada tarea usa la integración `glue:startJobRun.sync`: Step Functions espera a que el job termine y falla si el job falla.
-- **Cómo:** Step Functions → Create state machine → *Standard* → vista *Code* con la definición de [`step_functions/pipeline_lluvia_accidentes.asl.json`](step_functions/pipeline_lluvia_accidentes.asl.json) y un rol nuevo creado por la consola. Se lanza con *Start execution*.
-- **Resultado:** la ejecución termina en *Succeeded* (unos 6 minutos de punta a punta) y las tres tablas dan los mismos totales de los pasos 7, 8 y 9.
+- **Qué:** una máquina de estados *Standard* llamada `pipeline-lluvia-accidentes` que encadena los cuatro jobs: `lluvia_estacion_hora`, `accidentes_silver` y `tablero_victimas` (paso 16) corren **en paralelo** (no dependen entre sí: solo leen `raw/`) y, cuando los tres terminan, corre `grilla_con_lluvia`.
+- **Por qué:** una sola ejecución reconstruye `silver` y `gold` (incluida la tabla de víctimas del tablero) desde `raw/`, sin lanzar los jobs a mano ni vigilar cuándo termina cada uno. Cada tarea usa la integración `glue:startJobRun.sync`: Step Functions espera a que el job termine y falla si el job falla.
+- **Cómo:** Step Functions → Create state machine → *Standard* → vista *Code* con la definición de [`step_functions/pipeline_lluvia_accidentes.asl.json`](step_functions/pipeline_lluvia_accidentes.asl.json) y un rol nuevo creado por la consola. Se lanza con *Start execution*. La definición incluye el job del paso 16, así que conviene crear la máquina cuando ya existen los cuatro jobs.
+- **Resultado:** la ejecución termina en *Succeeded* (7 min 10 s de punta a punta) y las salidas dan los mismos totales de los pasos 7, 8, 9 y 16.
 
 ![Ejecución de Step Functions](docs/capturas/11_step_functions.png)
 
@@ -219,12 +221,12 @@ Los tres jobs se crean igual; solo cambia el script:
 
 ### Paso 13: publicar el modelo en una API (Lambda + API Gateway)
 
-- **Qué:** el modelo detrás de una dirección web con dos rutas: `POST /predecir` (probabilidad de al menos un accidente con víctimas en una comuna y hora, a partir de la comuna, la fecha y hora, y la lluvia observada) y `GET /salud` (versión del modelo, umbral y métricas).
+- **Qué:** el modelo detrás de una dirección web con dos rutas: `POST /predecir` (probabilidad de al menos un accidente con víctimas en una comuna y hora, a partir de la comuna, la fecha y hora, y la lluvia observada) y `GET /salud` (versión del modelo, umbral y métricas). Una tercera ruta, `GET /datos/victimas` (paso 16), entrega la tabla de víctimas del tablero.
 - **Por qué:** así el tablero, o cualquier otro programa, usa el modelo sin tener scikit-learn ni el archivo del modelo. Con Lambda se paga solo cuando alguien lo consulta, y cambiar de versión es cambiar una variable de entorno (`MODEL_KEY`).
 - **Cómo (consola y CloudShell):**
   1. **Capa de Lambda** `sklearn-1-8-0-py312` con scikit-learn 1.8.0, numpy 2.3.5, scipy 1.18.1 y joblib 1.5.3. Se construye en CloudShell con `pip install --target` usando las versiones para Linux x86_64 y Python 3.12 (`--platform manylinux_2_28_x86_64 --platform manylinux2014_x86_64 --python-version 3.12 --implementation cp --only-binary=:all:`): 169 MB descomprimida y 52 MB en zip (límite de Lambda: 250 MB descomprimida). Como el zip pasa de 50 MB, se sube a `lambda_layers/` en S3 y se publica con `aws lambda publish-layer-version`. Se usa Python 3.12 porque las versiones recientes de numpy y scipy no funcionan en el Linux del runtime de Python 3.11.
-  2. **Función** `api-modelo-accidentes`: Python 3.12, x86_64, 1.024 MB de memoria, timeout de 30 s, con la capa anterior y el código de [`api/lambda_function.py`](api/lambda_function.py). Permiso mínimo: una política en línea `leer-modelo-s3` con `s3:GetObject` solo sobre `models/*`. La variable de entorno `API_TOKEN` guarda la clave que debe llegar en el encabezado `x-api-key`; la clave no se guarda en el repositorio. La función valida la entrada (campos obligatorios, comuna conocida, lluvia no negativa) y calcula las variables igual que el entrenamiento.
-  3. **API** `api-accidentes`: API Gateway → HTTP API, integración con la función, rutas `POST /predecir` y `GET /salud`, etapa `$default` con despliegue automático.
+  2. **Función** `api-modelo-accidentes`: Python 3.12, x86_64, 1.024 MB de memoria, timeout de 30 s, con la capa anterior y el código de [`api/lambda_function.py`](api/lambda_function.py). Permiso mínimo: una política en línea `leer-modelo-s3` con `s3:GetObject` sobre `models/*` y, desde el paso 16, también sobre `gold/tablero_victimas/*`. La variable de entorno `API_TOKEN` guarda la clave que debe llegar en el encabezado `x-api-key`; la clave no se guarda en el repositorio. La función valida la entrada (campos obligatorios, comuna conocida, lluvia no negativa) y calcula las variables igual que el entrenamiento.
+  3. **API** `api-accidentes`: API Gateway → HTTP API, integración con la función, rutas `POST /predecir` y `GET /salud` (el paso 16 suma `GET /datos/victimas`), etapa `$default` con despliegue automático.
   4. **Prueba funcional:** [`api/probar_api.py`](api/probar_api.py), que se ejecuta en CloudShell con las variables de entorno `API_URL` (dirección base de la API) y `API_TOKEN`.
 - **Resultado:** la prueba funcional pasó completa con la API real: `GET /salud` con clave responde 200 (modelo v1, umbral 0,2035); sin clave responde 401; las 5 probabilidades de la API coinciden con las del modelo local (por ejemplo, comuna 10 el 2019-02-20 a las 12:00: 0,442570 en los dos); una comuna inválida responde 400 con un mensaje claro. Tiempos: la primera llamada tarda unos 8,9 s (arranque en frío: carga scikit-learn y el modelo) y las siguientes unos 0,04 s. Ejemplo de uso: la misma comuna y hora dan 0,443 sin lluvia y 0,541 con lluvia fuerte (una asociación observada, no una causa).
 
@@ -256,13 +258,26 @@ Los tres jobs se crean igual; solo cambia el script:
 
 - **Qué:** el tablero de Streamlit tiene una pestaña **Simulador** que le pregunta al modelo publicado en AWS cuánto cambia la probabilidad de un accidente con víctimas según la comuna, el día, la hora y la lluvia (sin lluvia, ligera, fuerte o personalizada).
 - **Por qué:** es el consumo del modelo desde un dashboard: el modelo no corre en el tablero, se consulta por la API; cuando se publique una versión nueva (cambiando `MODEL_KEY` en la Lambda) el tablero la usa sin cambios.
-- **Cómo:** carpeta [`04_dashboard`](../04_dashboard), el tablero del proyecto (cuatro pestañas de accidentes y la pestaña del Simulador). [`api_modelo.py`](../04_dashboard/api_modelo.py) llama a `GET /salud` y `POST /predecir` con solo la librería estándar de Python y traduce los errores a mensajes claros; [`pestanas/simulador.py`](../04_dashboard/pestanas/simulador.py) arma la pantalla. Una sola llamada a la API trae los tres escenarios de lluvia para la misma comuna, día y hora, y el gráfico los compara con el umbral de alerta. La dirección de la API y la clave se definen como variables de entorno y no están en el repositorio. En PowerShell, desde esa carpeta:
+- **Cómo:** carpeta [`04_dashboard`](../04_dashboard), el tablero del proyecto (seis pestañas: cuatro de accidentes, Lluvia y Simulador). [`api_modelo.py`](../04_dashboard/api_modelo.py) llama a `GET /salud` y `POST /predecir` con solo la librería estándar de Python y traduce los errores a mensajes claros; [`pestanas/simulador.py`](../04_dashboard/pestanas/simulador.py) arma la pantalla. Una sola llamada a la API trae los tres escenarios de lluvia para la misma comuna, día y hora, y el gráfico los compara con el umbral de alerta. La dirección de la API (`API_URL`, la dirección base sin la ruta) y la clave (`API_TOKEN`) están en `04_dashboard/.streamlit/secrets.toml`, que está en el repositorio privado; el formato está en `secrets.toml.ejemplo`. Para abrir el tablero, desde esa carpeta:
   ```
-  $env:API_URL = "https://XXXXXXXX.execute-api.us-east-1.amazonaws.com"    # dirección base, sin la ruta
-  $env:API_TOKEN = Read-Host "Clave de la API"                              # se escribe cuando la pide
+  pip install -r requirements.txt
   python -m streamlit run app.py
   ```
-- **Resultado:** la pestaña Simulador funciona con la API real. Si falta la clave o la dirección, o la API no responde, la pestaña lo dice con un mensaje y las otras cuatro pestañas siguen funcionando. La primera consulta tarda unos 9 s (arranque en frío de la Lambda); las siguientes, una fracción de segundo.
+- **Resultado:** la pestaña Simulador funciona con la API real. Si falta la clave o la dirección, o la API no responde, la pestaña lo dice con un mensaje y las otras cinco pestañas siguen funcionando. La primera consulta tarda unos 9 s (arranque en frío de la Lambda); las siguientes, una fracción de segundo. Desde el paso 16, los datos de las cuatro primeras pestañas también se descargan de AWS al arrancar.
+
+### Paso 16: la tabla de víctimas del tablero sale de AWS
+
+- **Qué:** un cuarto job de Glue, `tablero_victimas`, que construye desde `raw/` la tabla que alimenta las gráficas del tablero (una fila por víctima, con tipo de víctima, sexo, edad y gravedad) y la deja en `gold/tablero_victimas/`. La Lambda la entrega por la ruta `GET /datos/victimas` y el tablero la descarga una vez al arrancar.
+- **Por qué:** para que los datos del tablero también salgan del pipeline de AWS y no de un archivo suelto. La tabla `silver_incidentes` no sirve para esto: tiene una fila por accidente (es la del modelo) y el tablero necesita una fila por víctima. El job es de tipo Python shell y no de Spark porque el CSV pesa 54 MB y no hace falta procesamiento distribuido; aplica la limpieza de [`04_dashboard/preparar_datos.py`](../04_dashboard/preparar_datos.py) con el mismo código de pandas, incluida la regla de descarte del job 2 (sin radicado o sin hora), así que el tablero y el modelo cuentan los mismos accidentes y víctimas.
+- **Cómo:**
+  1. **Job** `tablero_victimas` con el script [`glue/tablero_victimas.py`](glue/tablero_victimas.py): Glue → ETL jobs → *Script editor*, motor **Python shell**, rol `rol-glue-proyecto-lluvia`, Python 3.9, **1 DPU**, reintentos 0, timeout de 30 minutos y el parámetro `--BUCKET`. Lee `raw/accidentes/Mede_Victimas_inci.csv` y escribe `gold/tablero_victimas/victimas.csv.gz` y `meta.json`. Se usa 1 DPU y no la capacidad mínima (1/16 de DPU) porque el CSV completo se lee como texto y la memoria quedaría muy justa.
+  2. **Permiso:** la política `leer-modelo-s3` del rol de la Lambda incluye `s3:GetObject` sobre `gold/tablero_victimas/*`.
+  3. **Lambda:** se pega el código de [`api/lambda_function.py`](api/lambda_function.py), que incluye la ruta `GET /datos/victimas`. Responde con el archivo comprimido en base64 y su huella sha256, sin cargar el modelo, y exige la misma clave `x-api-key`.
+  4. **API Gateway:** ruta `GET /datos/victimas` con la misma integración de la Lambda.
+  5. **Step Functions:** el job entra como una rama más en paralelo (paso 11).
+  6. **Tablero:** [`api_modelo.py`](../04_dashboard/api_modelo.py) descarga la tabla y comprueba la huella; [`datos.py`](../04_dashboard/datos.py) la pide primero a AWS y, si no hay clave, internet o la API no responde, lee `datos/victimas.csv.gz`, que es la misma tabla guardada en el repositorio. Las gráficas y los textos de la página son los mismos con cualquiera de las dos fuentes. La variable de entorno `TABLERO_DATOS=local` fuerza el uso del archivo local.
+  7. **Verificación:** [`04_dashboard/verificar_datos_aws.py`](../04_dashboard/verificar_datos_aws.py) descarga la tabla por la API y la compara con la local.
+- **Resultado:** el job terminó en *Succeeded* en 19 s con 1 DPU (0,005 DPU-horas). Su resumen dio 235.833 víctimas, 189.101 accidentes y 1.939 muertos, los mismos totales de `silver_incidentes`; de las 235.843 filas con datos del archivo original descarta 10, todas de víctimas fallecidas: 5 sin número de radicado y 5 sin hora. `verificar_datos_aws.py` dio **idénticas**: 235.833 filas en las dos tablas y el mismo sha256 del texto (`52f7113b6be6…`). El tablero arranca con el aviso «víctimas leídas desde AWS» en la terminal.
 
 ---
 
@@ -276,6 +291,7 @@ Cada capa se comparó con lo que calculan los scripts de Python del proyecto (`0
 | Accidentes limpios | `silver_incidentes` | 189.101 accidentes; 235.833 víctimas; 1.939 muertos; 171.767 con comuna |
 | Grilla comuna x hora | `gold_grilla_parquet` y `gold_grilla_iceberg` | 1.426.320 filas; 21 comunas; suma de `y` 148.241; 1.416.848 con dato de lluvia; 281.208,1 mm |
 | Predicciones | `gold_predicciones` | 383.014 filas; 2019: 25.781 alertas y 8.019 aciertos |
+| Tabla de víctimas del tablero | `gold/tablero_victimas/victimas.csv.gz` | 235.833 víctimas; 189.101 accidentes; 1.939 muertos; idéntica a la del tablero (mismo sha256) |
 
 ## 7. Tiempos y costo
 
@@ -284,14 +300,16 @@ Cada capa se comparó con lo que calculan los scripts de Python del proyecto (`0
 | `lluvia_estacion_hora` (69,4 millones de lecturas, 2,3 GB) | 3 min 19 s | 5 workers G.1X | 0,276 |
 | `accidentes_silver` | 1 min 47 s | 5 workers G.1X | 0,149 |
 | `grilla_con_lluvia` | 1 min 53 s | 5 workers G.1X | 0,157 |
+| `tablero_victimas` (Python shell; CSV de 54 MB) | 19 s | 1 DPU | 0,005 |
 
-Los dos primeros jobs corren en paralelo, y la ejecución completa de Step Functions tarda unos 6 minutos. A precio de lista, el job más pesado cuesta unos 0,12 dólares por ejecución; el costo real se ve en *Billing* (los datos aparecen con un día de retraso).
+Los jobs `lluvia_estacion_hora`, `accidentes_silver` y `tablero_victimas` corren en paralelo, y la ejecución completa de Step Functions tarda unos 7 minutos (7 min 10 s en la última, con los cuatro jobs). A precio de lista, el job más pesado cuesta unos 0,12 dólares por ejecución; el costo real se ve en *Billing* (los datos aparecen con un día de retraso).
 
 ## 8. Cómo volver a correr el pipeline
 
-1. Step Functions → `pipeline-lluvia-accidentes` → *Start execution*. Tarda unos 6 minutos y reconstruye `silver` y `gold` desde `raw/`.
+1. Step Functions → `pipeline-lluvia-accidentes` → *Start execution*. Tarda unos 7 minutos y reconstruye `silver` y `gold` (incluida la tabla de víctimas del tablero) desde `raw/`.
 2. Si se cambia `gold`, se vuelve a crear la tabla Iceberg con la sentencia 5 de [`queries/05_gold_grilla_iceberg.sql`](queries/05_gold_grilla_iceberg.sql) (borrando antes la anterior).
 3. Se verifican los totales de la sección 6 con las consultas de cada paso.
+4. Se comprueba la tabla del tablero con `python 04_dashboard/verificar_datos_aws.py` (debe decir IDENTICAS).
 
 ## 9. Cómo borrar todo al terminar
 
@@ -300,12 +318,14 @@ Para no dejar recursos cobrando. En este orden:
 1. **API Gateway:** borrar la API `api-accidentes`.
 2. **Lambda:** borrar la función `api-modelo-accidentes` y las versiones de la capa `sklearn-1-8-0-py312`.
 3. **Step Functions:** borrar la máquina `pipeline-lluvia-accidentes`.
-4. **Glue:** borrar los jobs `lluvia_estacion_hora`, `accidentes_silver` y `grilla_con_lluvia`.
-5. **Athena:** borrar las tablas `gold_predicciones`, `gold_grilla_iceberg`, `gold_grilla_parquet`, `silver_incidentes`, `silver_lluvia_estacion_hora`, `bronze_accidentes` y `bronze_siata`; después la base de datos `proyecto_lluvia` y el workgroup `proyecto-lluvia`.
+4. **Glue:** borrar los jobs `lluvia_estacion_hora`, `accidentes_silver`, `grilla_con_lluvia` y `tablero_victimas`.
+5. **Athena:** borrar las tablas `gold_predicciones`, `gold_grilla_iceberg`, `gold_grilla_parquet`, `silver_incidentes`, `silver_lluvia_estacion_hora`, `bronze_accidentes` y `bronze_siata`; y después la base de datos `proyecto_lluvia`. El workgroup `primary` no se borra (viene por defecto en la cuenta). Los resultados de las consultas están en otro bucket de S3, aparte del del proyecto: si ya no se necesitan, se pueden vaciar desde S3.
 6. **S3:** vaciar el bucket (*Empty*) y luego borrarlo.
 7. **IAM:** borrar el rol `rol-glue-proyecto-lluvia` y los roles que la consola creó para la función Lambda y para Step Functions.
 8. **CloudWatch Logs:** borrar los grupos de registros de los jobs de Glue y de la función Lambda.
 9. **Billing:** al día siguiente, comprobar que no queden cargos.
+
+Después de borrar la API, el tablero sigue funcionando con `04_dashboard/datos/victimas.csv.gz`; solo el Simulador deja de responder.
 
 Estas instrucciones todavía no se han ejecutado.
 
@@ -316,13 +336,13 @@ Estas instrucciones todavía no se han ejecutado.
   README.md                  este documento
   docs/BITACORA.md           registro detallado de decisiones y problemas
   docs/capturas/             capturas de pantalla de los pasos
-  glue/                      los tres jobs de Glue (PySpark)
+  glue/                      los cuatro jobs de Glue (tres de PySpark y uno de Python shell)
   queries/                   SQL de Athena, en el orden de los pasos
   step_functions/            definición de la orquestación (JSON)
   api/                       función Lambda y su prueba funcional
 ```
 
-Relacionados: `02_modelo/guardar_modelo_lluvia.py`, `02_modelo/generar_predicciones_lluvia.py` y `02_modelo/modelo_lluvia/` (modelo y predicciones); `04_dashboard/` (tablero con el Simulador).
+Relacionados: `02_modelo/guardar_modelo_lluvia.py`, `02_modelo/generar_predicciones_lluvia.py` y `02_modelo/modelo_lluvia/` (modelo y predicciones); `04_dashboard/` (tablero con el Simulador) y `04_dashboard/verificar_datos_aws.py` (compara la tabla de víctimas de AWS con la local).
 
 ## 11. Alcance y límites
 

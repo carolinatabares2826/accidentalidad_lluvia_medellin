@@ -1,5 +1,5 @@
 -- Verificacion del job de Glue: la lluvia por estacion y hora que dejo en silver/.
--- En Athena elija el workgroup proyecto-lluvia y la base de datos proyecto_lluvia.
+-- En Athena elija el workgroup primary y la base de datos proyecto_lluvia.
 -- Ejecute UNA sentencia a la vez.
 
 -- Sentencia 1: tabla sobre la salida de Glue (Parquet, particionada por anio).

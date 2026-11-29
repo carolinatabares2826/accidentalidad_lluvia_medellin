@@ -1,5 +1,5 @@
 -- Paso bronze (MEData, accidentes): el CSV original tal como llego, sin cambiar nada.
--- En Athena elija el workgroup proyecto-lluvia y la base de datos proyecto_lluvia.
+-- En Athena elija el workgroup primary y la base de datos proyecto_lluvia.
 -- Antes: el archivo Mede_Victimas_inci.csv debe estar en s3://proyecto-integrador-accidentes/raw/accidentes/
 -- (en esa carpeta SOLO ese archivo). Ejecute UNA sentencia a la vez.
 

@@ -1,4 +1,6 @@
-# Claves y direcciones privadas: nunca al repositorio
+# Claves y direcciones: cualquier secrets.toml o .env queda fuera del repositorio.
+# Única excepción: 04_dashboard/.streamlit/secrets.toml, que está en el repositorio privado
+# para que el Simulador funcione sin configurar nada.
 **/secrets.toml
 .env
 

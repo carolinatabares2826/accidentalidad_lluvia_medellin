@@ -17,7 +17,7 @@ Este README es el mapa del repositorio. Para cada carpeta dice **qué hay, para 
    - [4.3 `02_modelo/`: entrenar, comparar y evaluar](#43-02_modelo-entrenar-comparar-y-evaluar)
    - [4.4 `03_aws/`: almacenamiento y procesamiento de grandes datos](#44-03_aws-almacenamiento-y-procesamiento-de-grandes-datos)
    - [4.5 `04_dashboard/`: el tablero](#45-04_dashboard-el-tablero)
-5. [Decisiones que tomamos nosotros](#5-decisiones-que-tomamos-nosotros)
+5. [Parámetros y supuestos del proyecto](#5-parámetros-y-supuestos-del-proyecto)
 6. [Reproducir todo de principio a fin](#6-reproducir-todo-de-principio-a-fin)
 7. [Límites: lo que este trabajo no dice](#7-límites-lo-que-este-trabajo-no-dice)
 8. [Resultados principales](#8-resultados-principales)
@@ -42,7 +42,7 @@ Este README es el mapa del repositorio. Para cada carpeta dice **qué hay, para 
 2. Convertimos la lluvia de "una lectura por minuto" a "lluvia de cada comuna en cada hora" (con acumulados de 3, 6 y 24 horas y horas secas) y la pegamos a esa tabla.
 3. Entrenamos un modelo **base** que solo conoce el calendario (hora, día, mes, festivo, comuna y año) y un modelo **con lluvia**, y los comparamos en años que no vieron al entrenar: 2019, 2020 y enero a junio de 2021.
 4. Montamos en **AWS** el procesamiento de los datos, el modelo publicado como API y las predicciones consultables con SQL.
-5. Hicimos un **tablero** (Streamlit) con los accidentes y un Simulador que le pregunta al modelo publicado en AWS.
+5. Hicimos un **tablero** (Streamlit) con los accidentes, una pestaña que mide cuánto cambia el riesgo cuando llueve y un Simulador que le pregunta al modelo publicado en AWS.
 
 **Lo que encontramos**
 
@@ -58,10 +58,10 @@ Este README es el mapa del repositorio. Para cada carpeta dice **qué hay, para 
 | Carpeta | Qué hay | Para qué sirve | Se ejecuta con |
 |---|---|---|---|
 | [`01_preparacion_datos/`](01_preparacion_datos) | Scripts que preparan los datos, la lista de estaciones de lluvia, la asignación de estaciones por comuna y `salidas_accidentes/` (accidentes limpios y la grilla comuna × hora) | Pasar de los archivos originales a la tabla con la que se entrena el modelo | Scripts de Python (sección 4.1) |
-| [`data/`](data) | `raw/` (datos originales, no se tocan), `procesado/` (resultados con la regla de calidad elegida) y `comparacion_calidad/` (reglas probadas y descartadas) | Guardar los datos separados en "original" y "calculado" | No se ejecuta; la llenan los scripts (sección 4.2) |
+| [`data/`](data) | `raw/` (datos originales, no se tocan), `procesado/` (resultados con la regla de calidad C, la que usa el proyecto) y `comparacion_calidad/` (resultados con las reglas A y B) | Guardar los datos separados en "original" y "calculado" | No se ejecuta; la llenan los scripts (sección 4.2) |
 | [`02_modelo/`](02_modelo) | Modelo base, modelo con lluvia, un experimento, el modelo final guardado, las predicciones y `evaluacion_modelo/` | Entrenar, comparar y evaluar los modelos | Scripts de Python (sección 4.3) |
-| [`03_aws/`](03_aws) | Jobs de Glue (Spark), consultas de Athena, orquestación con Step Functions, la API del modelo, capturas y un README paso a paso | Todo lo de la parte de almacenamiento y procesamiento de grandes datos | Consola de AWS; ver [`03_aws/README.md`](03_aws/README.md) (sección 4.4) |
-| [`04_dashboard/`](04_dashboard) | El tablero del proyecto: cuatro pestañas de accidentes y el **Simulador** de lluvia conectado a AWS | Mostrar los accidentes y consultar el modelo | Sección 3 |
+| [`03_aws/`](03_aws) | Jobs de Glue (Spark y Python shell), consultas de Athena, orquestación con Step Functions, la API del modelo, capturas y un README paso a paso | Todo lo de la parte de almacenamiento y procesamiento de grandes datos | Consola de AWS; ver [`03_aws/README.md`](03_aws/README.md) (sección 4.4) |
+| [`04_dashboard/`](04_dashboard) | El tablero del proyecto: cuatro pestañas de accidentes, la pestaña **Lluvia** y el **Simulador** conectado a AWS | Mostrar los accidentes y consultar el modelo | Sección 3 |
 | `.streamlit/` (en la raíz) | Los colores del tablero | Que el tablero se vea igual si se ejecuta desde la raíz | Se lee solo |
 | `README.md`, `.gitignore`, `.gitattributes` | Este mapa y la configuración de git | | |
 
@@ -84,7 +84,8 @@ MEData: Mede_Victimas_inci.csv                  SIATA: 1.697 CSV de lluvia (una 
    generar_predicciones_lluvia.py -> data/procesado/predicciones_lluvia/ --> S3 --> Athena (SQL)
 
 03_aws/ repite la parte de datos (raw -> silver -> gold) en la nube con Spark y Step Functions,
-y su resultado coincide con el que calculamos en el computador.
+y su resultado coincide con el que calculamos en el computador. El tablero lee de ahí su tabla de víctimas
+(job de Glue -> S3 -> API), con el archivo local como respaldo.
 ```
 
 Las carpetas siguen una línea clara entre lo **original** (`data/raw/`, que nunca se modifica) y lo **calculado** (todo lo demás, que se puede borrar y volver a generar con los scripts).
@@ -99,20 +100,15 @@ Las carpetas siguen una línea clara entre lo **original** (`data/raw/`, que nun
 pip install -r 04_dashboard/requirements.txt
 ```
 
-**Para abrirlo**, desde la terminal, de cualquiera de estas dos formas:
+**Para abrirlo**, desde la raíz del repositorio y en la terminal:
 
 ```
-# desde la raíz del repositorio
 python -m streamlit run 04_dashboard/app.py
-
-# o desde dentro de la carpeta del tablero
-cd 04_dashboard
-python -m streamlit run app.py
 ```
 
-Se abre en el navegador en `http://localhost:8501`. Las cuatro primeras pestañas no necesitan internet ni clave: sin internet solo cambia la letra de la página (la descarga de Google Fonts), y todo lo demás funciona igual.
+Se abre en el navegador en `http://localhost:8501`. Las cinco primeras pestañas no necesitan internet ni clave. Las cuatro de accidentes, si hay clave e internet, descargan de AWS la tabla de víctimas que alimenta sus gráficas; si no, leen `04_dashboard/datos/victimas.csv.gz`, que es la misma tabla, y todo funciona igual (sin internet solo cambia la letra de la página, por la descarga de Google Fonts). La terminal avisa cuál de las dos se usó, y con la variable de entorno `TABLERO_DATOS=local` se usa siempre el archivo local.
 
-**Qué vas a ver.** Cinco pestañas: **Cuándo**, **Quiénes**, **Cómo ocurren**, **Dónde** y **Simulador**. A la izquierda hay filtros de años y comunas que valen para las cuatro primeras (el Simulador tiene sus propios selectores). Arriba están las cifras generales (accidentes, víctimas, muertos y porcentaje de víctimas en moto).
+**Qué vas a ver.** Seis pestañas: **Cuándo**, **Quiénes**, **Cómo ocurren**, **Dónde**, **Lluvia** y **Simulador**. A la izquierda hay filtros de años y comunas que valen para las cuatro primeras (Lluvia siempre muestra todo el periodo y el Simulador tiene sus propios selectores). Arriba están las cifras generales (accidentes, víctimas, muertos y porcentaje de víctimas en moto).
 
 **El Simulador** es la pestaña conectada a AWS. Eliges una comuna, un día, una hora, si es festivo y un escenario de lluvia (sin lluvia, ligera, fuerte o personalizada), y el tablero le pregunta la probabilidad de accidente al modelo que está publicado en AWS. Para que funcione hace falta:
 
@@ -122,11 +118,11 @@ Se abre en el navegador en `http://localhost:8501`. Las cuatro primeras pestaña
 
 **Si algo falla**
 
-- Si el Simulador dice que no encontró la dirección o la clave, falta el archivo `secrets.toml` o está incompleto. Las otras cuatro pestañas funcionan igual sin él.
+- Si el Simulador dice que no encontró la dirección o la clave, falta el archivo `secrets.toml` o está incompleto. Las otras cinco pestañas funcionan igual sin él.
 - Si dice que la API rechazó la clave (error 401), la clave quedó mal copiada en `secrets.toml`.
 - Si dice que la API no responde, los recursos de AWS ya no están activos.
 
-**Una diferencia de cifras que conviene conocer.** Arriba, el tablero muestra 189.111 accidentes, 235.843 víctimas y 1.949 muertos. El pipeline de AWS y los modelos usan 189.101 accidentes, 235.833 víctimas y 1.939 muertos. La diferencia son 10 víctimas fallecidas con registro incompleto: 5 sin hora y 5 sin número de radicado. El tablero las cuenta porque muestra todo lo que trae MEData; el pipeline las descarta porque no puede ubicar en la grilla por hora a las 5 que no traen hora ni agrupar en un accidente a las 5 que no traen radicado.
+**Las mismas cifras en el tablero y en el modelo.** El tablero, el pipeline de AWS y los modelos cuentan lo mismo: 189.101 accidentes, 235.833 víctimas y 1.939 muertos. Del archivo original, 235.843 filas traen datos; se descartan 10 (todas de víctimas fallecidas) porque están incompletas: 5 no traen número de radicado, así que no se pueden agrupar en un accidente, y 5 no traen hora en ninguna de las dos columnas, así que no se pueden ubicar en la grilla por hora. De otras 2 filas con la hora en «Sin Inf» se toma la hora de `Hora_incidente`.
 
 ---
 
@@ -306,7 +302,7 @@ Opciones útiles: `--calidad-modo todas` (regla A) o `estricta` (regla B), `--re
 - p2 se usa con los códigos 1, 2, 1511, 2511 (y 15110, 25110).
 - Con 151, 251, 1510 y 2510 no se usa ninguno de los dos. Un código que no esté en la tabla se trata como dudoso.
 
-La lógica: el código 1512 significa "dudoso el p2", así que p1 sigue siendo bueno y se aprovecha. Descartar la fila entera (regla B) tira un sensor bueno; aceptar todo (regla A) usa datos que el SIATA marca como dudosos. La C es el punto medio, y probamos las tres: el resultado del modelo no cambia (sección 4.2).
+La lógica: el código 1512 significa "dudoso el p2", así que p1 sigue siendo bueno y se aprovecha. Descartar la fila entera (regla B) tira un sensor bueno; aceptar todo (regla A) usa datos que el SIATA marca como dudosos. La C es el punto medio, y el resultado del modelo es el mismo con las tres (sección 4.2).
 
 **Por qué 54 minutos.** Una hora tiene 60 minutos y 54 es el 90 %. Ejemplo (inventado para ilustrar): a las 7:00 el p1 tiene 58 minutos válidos y el p2 solo 40; entonces p1 cuenta, p2 no, y la lluvia de esa hora es la suma de p1. Si faltan muchos minutos, la suma de la hora subestima la lluvia real, porque los minutos que faltan podrían haber tenido lluvia. Exigir el 90 % evita horas "falsamente secas".
 
@@ -331,7 +327,7 @@ A las 8:00 no está lloviendo, pero `lluvia_3h` = 3 + 0 + 0 = 3 mm y la calle si
 - Es reproducible: si queremos otro umbral, cambiamos un parámetro y recalculamos desde los originales.
 - Con la regla C, la lluvia está disponible en el 99,34 % de las horas por comuna.
 
-**Límites.** La lluvia de una estación se toma como la de toda la comuna. Los umbrales (5 mm, 54 minutos, 0,1 mm, 72 horas, 4 estaciones) y la elección de la regla C son decisiones nuestras: la regla C aplica la Tabla 4 del SIATA, pero cuál regla usar (A, B o C) también la decidimos nosotros. El documento del SIATA no define qué significa "tiempo real" ni en qué dirección discrepa el radar cuando marca un dato como dudoso. Resultados = asociaciones, no causas.
+**Límites.** La lluvia de una estación se toma como la de toda la comuna. Los umbrales (5 mm, 54 minutos, 0,1 mm, 72 horas, 4 estaciones) y la regla de calidad C son supuestos del proyecto: la regla C aplica la Tabla 4 del SIATA, pero cuál regla usar (A, B o C) no la define el SIATA. El documento del SIATA no define qué significa "tiempo real" ni en qué dirección discrepa el radar cuando marca un dato como dudoso. Resultados = asociaciones, no causas.
 
 ---
 
@@ -345,7 +341,7 @@ data/
     accidentes/Mede_Victimas_inci.csv   MEData tal como llegó (19 columnas, 1.048.317 filas)
     siata/<estación>/                   2,3 GB. Un CSV por estación y mes. NO se tocan
   procesado/                            Resultados de los scripts con la regla C (la que usa el proyecto)
-  comparacion_calidad/                  Las reglas A y B, que probamos y descartamos
+  comparacion_calidad/                  Los resultados con las reglas A y B
 ```
 
 Todo lo de `procesado/` y `comparacion_calidad/` se puede borrar y volver a generar con los scripts. Lo que está en `raw/` no se puede volver a generar (habría que descargarlo de nuevo), por eso no se modifica nunca. Es la misma idea de las zonas de un data lake: `raw` = "bronze" (sin cambios) y `procesado` = "silver" y "gold" (limpio y agregado).
@@ -393,11 +389,11 @@ Ejemplo del respaldo de estaciones: en la comuna 1, el 2014-02-11 a las 16:00, l
 
 #### `data/comparacion_calidad/`
 
-Aquí está el respaldo de la decisión: las otras dos reglas de calidad que probamos, para poder decir "probamos tres reglas y el resultado no depende de la que elijamos". Está aparte de `procesado/` para no mezclar "lo que usa el proyecto" con "lo que probamos y descartamos".
+Aquí están las otras dos reglas de calidad que se probaron, para mostrar que el resultado no depende de la regla que se use. Están aparte de `procesado/` para no mezclar la regla que usa el proyecto con las que solo se probaron.
 
-- **A:** todos los códigos (con dato plausible). Era la versión anterior del proyecto.
+- **A:** todos los códigos (con dato plausible).
 - **B:** solo filas con código 1 o 2. Si un sensor falla, también se pierde el bueno.
-- **C:** por sensor. Es la elegida.
+- **C:** por sensor. Es la que usa el proyecto.
 
 | | A | B | C |
 |---|---|---|---|
@@ -408,9 +404,9 @@ Aquí está el respaldo de la decisión: las otras dos reglas de calidad que pro
 | Mejora de PR-AUC en 2019: logística + lluvia × franja | +0,0030 | +0,0034 | +0,0032 |
 | Mejora de PR-AUC en 2019: gradient boosting + lluvia | +0,0048 | +0,0044 | +0,0051 |
 
-La regla sí cambia cuántas horas se consideran lluviosas (11,55 % de las horas-comuna con la A contra 9,80 % con la B), pero la mejora que aporta la lluvia al modelo es casi la misma en las tres, y en las tres el intervalo de confianza no incluye el cero. Por eso la decisión no cambia la conclusión. Con la regla A el modelo quitaba 13.228 filas por falta de lluvia (1,08 %); con la C quita 46.475 (3,8 %), y con la B, 59.995 (4,91 %). La diferencia viene de que los acumulados de 3, 6 y 24 horas necesitan todas sus horas: una sola hora sin dato deja sin valor a todas las ventanas que la incluyen.
+La regla sí cambia cuántas horas se consideran lluviosas (11,55 % de las horas-comuna con la A contra 9,80 % con la B), pero la mejora que aporta la lluvia al modelo es casi la misma en las tres, y en las tres el intervalo de confianza no incluye el cero. Por eso la elección de la regla no cambia la conclusión. Con la regla A el modelo quitaba 13.228 filas por falta de lluvia (1,08 %); con la C quita 46.475 (3,8 %), y con la B, 59.995 (4,91 %). La diferencia viene de que los acumulados de 3, 6 y 24 horas necesitan todas sus horas: una sola hora sin dato deja sin valor a todas las ventanas que la incluyen.
 
-Contiene `regla_A_todos/` (los archivos que había en `procesado/` antes del cambio, sus resultados del modelo y los dos scripts originales en `scripts_antes/`), `regla_B_solo_1y2/` y un `README.md` con los comandos para regenerar cada regla. Se comprobó que el script actual con `--calidad-modo todas` reproduce exactamente las tablas de la regla A.
+Contiene `regla_A_todos/` (las tablas de la regla A, sus resultados del modelo y los dos scripts con los que se generaron, en `scripts_antes/`), `regla_B_solo_1y2/` y un `README.md` con los comandos para regenerar cada regla. El script actual con `--calidad-modo todas` reproduce exactamente las tablas de la regla A.
 
 ---
 
@@ -444,7 +440,7 @@ Contiene `regla_A_todos/` (los archivos que había en `procesado/` antes del cam
 | `experimento_ciclica.py` → `resultados_ciclica/` | Experimento (sin lluvia, 10 variantes, probadas en 2019 y 2020): ¿mejora codificar la hora y el día con seno y coseno? |
 | `guardar_modelo_lluvia.py` → `modelo_lluvia/` | Guarda el **modelo final** con lluvia, versionado (`v1`), listo para publicar |
 | `generar_predicciones_lluvia.py` → `data/procesado/predicciones_lluvia/` | Genera la tabla de predicciones que se sube a S3 y se consulta con Athena |
-| `guardar_modelo.py` → `modelo_sin_lluvia.joblib` | Guarda el modelo de referencia sin lluvia (logística con interacciones, entrenado hasta 2019). Lo hicimos para una versión anterior del tablero; hoy el Simulador usa el modelo con lluvia publicado en AWS y **ningún script lee este archivo**, así que queda solo como referencia |
+| `guardar_modelo.py` → `modelo_sin_lluvia.joblib` | Guarda el modelo de referencia sin lluvia (logística con interacciones, entrenado hasta 2019). **Ningún script lee este archivo**: el Simulador usa el modelo con lluvia publicado en AWS. Queda como referencia |
 | `evaluacion_modelo/` | Los cinco análisis de evaluación del modelo con lluvia: errores por segmento, hiperparámetros, curvas de aprendizaje, impacto de negocio y casos concretos |
 
 **Cómo se ejecutan** (desde la raíz):
@@ -557,10 +553,10 @@ python 02_modelo/evaluacion_modelo/03_curvas_aprendizaje.py       --grilla data/
 
 ```
 03_aws/
-  README.md              El paso a paso de todo lo que se construyó en AWS (15 pasos: qué, por qué, cómo y resultado)
-  docs/BITACORA.md       El registro detallado de decisiones y problemas
+  README.md              El paso a paso de todo lo que se construyó en AWS (16 pasos: qué, por qué, cómo y resultado)
+  docs/BITACORA.md       El registro cronológico del trabajo en AWS: pasos, problemas y soluciones
   docs/capturas/         Capturas de pantalla de los pasos
-  glue/                  Los 3 jobs de Glue (PySpark)
+  glue/                  Los 4 jobs de Glue (3 de PySpark y 1 de Python shell)
   queries/               Las consultas SQL de Athena, en orden (01 a 06)
   step_functions/        La definición de la orquestación (JSON)
   api/                   La función Lambda del modelo y su prueba funcional
@@ -570,13 +566,13 @@ python 02_modelo/evaluacion_modelo/03_curvas_aprendizaje.py       --grilla data/
 
 **Cómo está armado**
 
-- **S3** guarda todo en zonas: `raw/` (originales, sin tocar), `silver/` (limpio, en Parquet particionado por año), `gold/` (listo para modelar, en Parquet e Iceberg), `reference/` (datos de apoyo, como la lista de estaciones de cada comuna), `models/` (el modelo versionado) y `gold/predicciones/`. Hay además tres carpetas de apoyo: `lambda_layers/` (la capa con scikit-learn), `scripts/` (los scripts de los jobs de Glue) y `athena-results/` (los resultados de las consultas).
-- **Tres jobs de Glue (PySpark):** `lluvia_estacion_hora` (los 1.697 archivos del SIATA a lluvia por estación y hora), `accidentes_silver` (accidentes limpios) y `grilla_con_lluvia` (la grilla comuna × hora con lluvia). Son los mismos pasos de `01_preparacion_datos/`, en Spark.
-- **Step Functions** encadena los tres jobs: los dos primeros corren en paralelo y, cuando terminan, corre el tercero. Una ejecución completa tarda unos 6 minutos y reconstruye `silver` y `gold` desde `raw/`.
+- **S3** guarda todo en zonas: `raw/` (originales, sin tocar), `silver/` (limpio, en Parquet particionado por año), `gold/` (listo para modelar, en Parquet e Iceberg), `reference/` (datos de apoyo, como la lista de estaciones de cada comuna), `models/` (el modelo versionado), `gold/predicciones/` y `gold/tablero_victimas/` (la tabla de víctimas del tablero). Hay además una carpeta de apoyo, `lambda_layers/` (la capa con scikit-learn). Los resultados de las consultas de Athena se guardan en un bucket de S3 aparte de la cuenta.
+- **Cuatro jobs de Glue.** Tres de PySpark, que repiten en Spark los pasos de `01_preparacion_datos/`: `lluvia_estacion_hora` (los 1.697 archivos del SIATA a lluvia por estación y hora), `accidentes_silver` (accidentes limpios) y `grilla_con_lluvia` (la grilla comuna × hora con lluvia). Y uno de Python shell, `tablero_victimas`, que construye la tabla de víctimas del tablero (una fila por víctima).
+- **Step Functions** encadena los cuatro jobs: `lluvia_estacion_hora`, `accidentes_silver` y `tablero_victimas` corren en paralelo y, cuando terminan, corre `grilla_con_lluvia`. Una ejecución completa tarda unos 7 minutos y reconstruye `silver` y `gold` desde `raw/`.
 - **Athena** consulta todo con SQL (tablas `bronze_*`, `silver_*`, `gold_grilla_parquet`, `gold_grilla_iceberg` y `gold_predicciones`). La tabla Iceberg guarda versiones: permite corregir un dato con `UPDATE` y consultar cómo era antes.
-- **Lambda + API Gateway** publican el modelo: `POST /predecir` (probabilidad para una comuna, fecha, hora y lluvia) y `GET /salud` (versión, umbral y métricas), con clave en el encabezado `x-api-key`.
+- **Lambda + API Gateway** publican el modelo: `POST /predecir` (probabilidad para una comuna, fecha, hora y lluvia) `GET /salud` (versión, umbral y métricas) y `GET /datos/victimas` (la tabla de víctimas del tablero), con clave en el encabezado `x-api-key`.
 
-**Resultados.** Las tablas de AWS dieron **exactamente** los mismos totales que el computador (por ejemplo, 1.172.697 filas de lluvia por estación y hora, 189.101 accidentes y 1.426.320 filas en la grilla), y las predicciones consultadas en Athena coinciden con las del script local. Los jobs duran entre 1 min 47 s y 3 min 19 s con 5 workers.
+**Resultados.** Las tablas de AWS dieron **exactamente** los mismos totales que el computador (por ejemplo, 1.172.697 filas de lluvia por estación y hora, 189.101 accidentes y 1.426.320 filas en la grilla), y las predicciones consultadas en Athena coinciden con las del script local. Los jobs de Spark duran entre 1 min 47 s y 3 min 19 s con 5 workers, el de Python shell 19 s con 1 DPU, y la orquestación completa unos 7 minutos. La tabla de víctimas de AWS es idéntica, byte por byte, a la que usa el tablero en el repositorio.
 
 **Cómo se repite.** En una cuenta de AWS, siguiendo [`03_aws/README.md`](03_aws/README.md), que también explica cómo borrar todo al terminar. Cuando se eliminen los recursos, esa guía permite volver a crearlos.
 
@@ -586,18 +582,21 @@ python 02_modelo/evaluacion_modelo/03_curvas_aprendizaje.py       --grilla data/
 
 ### 4.5 `04_dashboard/`: el tablero
 
-**`04_dashboard/`** es el tablero del proyecto. Tiene cinco pestañas: las cuatro primeras muestran solo accidentes (MEData, 2014 a septiembre de 2021, sin lluvia) y la quinta, el **Simulador**, está conectada al modelo publicado en AWS. Se ejecuta como se explica en la sección 3.
+**`04_dashboard/`** es el tablero del proyecto. Tiene seis pestañas: las cuatro primeras muestran solo accidentes (MEData, 2014 a septiembre de 2021, sin lluvia), la quinta, **Lluvia**, mide cuánto cambia el riesgo de accidente cuando llueve (con la lluvia del SIATA) y la sexta, el **Simulador**, está conectada al modelo publicado en AWS. Se ejecuta como se explica en la sección 3.
 
 | Archivo o carpeta | Para qué sirve |
 |---|---|
 | `app.py` | La página: filtros, cifras de arriba y las pestañas |
-| `pestanas/` | Un archivo por pestaña (`cuando.py`, `quienes.py`, `como.py`, `donde.py`, `simulador.py`), cada uno con una función por gráfico, una por título y `render()` |
+| `pestanas/` | Un archivo por pestaña (`cuando.py`, `quienes.py`, `como.py`, `donde.py`, `lluvia.py`, `simulador.py`), cada uno con una función por gráfico, una por título y `render()` |
 | `tema.py` | Colores y estilos (si cambia un color, es aquí) |
 | `graficos.py` | Los gráficos que se repiten (barras, mapas de calor, líneas) |
-| `datos.py` | Carga y cálculos comunes |
-| `api_modelo.py` | El cliente de la API del modelo; traduce los errores a mensajes claros |
+| `datos.py` | Carga de los datos (de AWS, con el archivo local de respaldo) y cálculos comunes |
+| `api_modelo.py` | El cliente de la API (el modelo y la tabla de víctimas); traduce los errores a mensajes claros |
 | `preparar_datos.py` | Genera `datos/victimas.csv.gz` desde la base original de MEData |
-| `datos/` | `victimas.csv.gz` (1,6 MB; los datos ya vienen listos) y `meta.json` |
+| `preparar_lluvia.py` | Calcula las cifras de la pestaña Lluvia (comparación con horas secas iguales y márgenes de error por días) y las guarda en `datos/lluvia.json` |
+| `preparar_mapa.py` | Convierte el GeoJSON de comunas y corregimientos de GeoMedellín en `datos/comunas.json`, el mapa de la pestaña Lluvia (solo hace falta para regenerarlo) |
+| `verificar_datos_aws.py` | Compara la tabla de víctimas de AWS con la local y dice si son idénticas |
+| `datos/` | `victimas.csv.gz` (1,6 MB; la misma tabla que entrega AWS, sirve de respaldo), `lluvia.json` (resultados de la pestaña Lluvia) y `comunas.json` (límites de las comunas para su mapa) y `meta.json` |
 | `fuentes/` | La tipografía de los gráficos (TeX Gyre Heros Condensed, licencia GUST) |
 | `.streamlit/` | `config.toml` (colores), `secrets.toml` (dirección y clave de la API) y `secrets.toml.ejemplo` (la plantilla) |
 | `requirements.txt` | Las librerías que necesita |
@@ -611,7 +610,8 @@ python 02_modelo/evaluacion_modelo/03_curvas_aprendizaje.py       --grilla data/
 | Quiénes | ¿A quiénes lesionan? | Víctimas por tipo de víctima y por edad; cada gráfico muestra a la izquierda cuántas víctimas y a la derecha cuántos muertos por cada 1.000 víctimas | Sexo de la víctima: Todas, Hombres o Mujeres |
 | Cómo ocurren | ¿Qué clase de accidente es? | Víctimas y gravedad por clase de accidente, clase × tipo de víctima, y el promedio mensual de accidentes de cada clase año por año (hay que elegir al menos tres años) | Ninguno |
 | Dónde | ¿Dónde cambia el perfil y dónde se accidenta más de noche? | Comuna × tipo de víctima y porcentaje de accidentes de noche por comuna (en la misma fila, con el mismo orden de comunas), y abajo los accidentes y los muertos de cada comuna | "Ordenar por": Más peatones, Más víctimas o Más de noche |
-| Simulador | ¿Cuánto cambia el riesgo cuando llueve? | Probabilidad del modelo en tres escenarios de lluvia (sin lluvia, ligera y fuerte), comparada con el umbral de alerta | Comuna, día, hora, festivo y tipo de lluvia |
+| Lluvia | ¿Cambia el riesgo de accidente cuando llueve? | Probabilidad de accidente con lluvia frente a horas secas iguales (dos barras), mapa del aumento por comuna, aumento por franja del día, por tipo de día (laboral o no) y por cantidad de lluvia, y cuánto pesa la lluvia frente a la hora, la comuna y el tipo de día | Ninguno (muestra todo el periodo) |
+| Simulador | ¿Cuánto cambia el riesgo cuando llueve en una comuna, día y hora concretos? | Probabilidad del modelo en tres escenarios de lluvia (sin lluvia, ligera y fuerte), comparada con el umbral de alerta | Comuna, día, hora, festivo y tipo de lluvia |
 
 **Cómo se calcula** (el detalle está en `04_dashboard/README.md`)
 
@@ -620,17 +620,19 @@ python 02_modelo/evaluacion_modelo/03_curvas_aprendizaje.py       --grilla data/
 - **Accidente de noche** = ocurre entre las 10 p. m. y las 6 a. m. (de la hora 22 a la 5). El **margen de error** de las proporciones es el intervalo de Wilson al 95 %. En el gráfico de noche por comuna se pinta de ámbar una comuna solo si es una de las tres de mayor porcentaje (una sola si se eligieron menos de seis comunas), tiene al menos 1.000 accidentes y el límite inferior de su margen de error queda por encima del promedio de la ciudad; el margen no se dibuja, pero decide el color. Las comunas con menos de 1.000 accidentes se rotulan "pocos casos" en vez de dibujarse. En Quiénes y Cómo ocurren, azul = los muertos por 1.000 víctimas del grupo superan el promedio.
 - **Los gráficos son imágenes** (matplotlib): no muestran información al pasar el cursor; la interactividad está en los filtros y selectores.
 
+**Cómo funciona la pestaña Lluvia.** Compara cada hora con lluvia (0,1 mm o más en la estación del SIATA de la comuna) con horas secas **de la misma comuna, hora del día, tipo de día y año**; no se compara con todas las horas secas porque la lluvia cae sobre todo de noche, cuando hay menos accidentes, y esa comparación hace parecer que con lluvia hay menos. Resultado: con lluvia la probabilidad de que haya un accidente en una comuna y hora es **16 % mayor** (entre 12 % y 17 % según cómo se agrupen las horas; margen de error de 14 % a 19 %, calculado remuestreando días completos). El mapa muestra que el aumento se distingue en 8 de las 16 comunas (sobre todo La América, Laureles Estadio y Guayabal) y en las otras no se distingue. Por franja del día es mayor de 4 a. m. a 8 a. m. (+46 %); en días laborales es de +21 % y en fines de semana y festivos de +6 %; y no crece con la cantidad de lluvia (la ligera ya lo produce). Frente a la hora del día (un accidente es 9 veces más probable a las 5 p. m. que a las 3 a. m.) y la comuna (7,6 veces entre La Candelaria y Santa Cruz), la lluvia pesa poco (1,16 veces), lo que es coherente con que al modelo le sume solo unas milésimas de PR-AUC. La pestaña mide si hay un accidente, no qué tan graves son (la gravedad y las clases quedan calculadas en `lluvia.json`, sin dibujarse). El aumento se distingue en siete de los ocho años (en 2020 no). Son asociaciones, no causas. El detalle de cálculo está en `04_dashboard/README.md`.
+
 **Cómo funciona el Simulador.** Con un solo llamado a la API trae los tres escenarios para la misma comuna, día y hora: **sin lluvia**, **ligera** (0,5 mm en la hora, 1 mm en 3 h, 1,5 mm en 6 h y 3 mm en 24 h) y **fuerte** (8, 15, 20 y 30 mm), más una opción personalizada. Avisa si la fecha elegida es una que el modelo vio al entrenar (hasta 2018) o posterior a junio de 2021. Los escenarios son ilustrativos: muestran una asociación observada, no una causa.
 
 **Límites del tablero.** El 9 % de las víctimas no trae comuna (en 2021 sube a 13 %): cuenta en los totales de la ciudad y en las pestañas que no son por comuna, pero no aparece en Dónde. 2021 llega hasta septiembre, por eso se muestra rayado y no se compara con un año completo. Los conteos por comuna no consideran cuántas personas o vehículos circulan.
 
 ---
 
-## 5. Decisiones que tomamos nosotros
+## 5. Parámetros y supuestos del proyecto
 
-Estas decisiones las tomó el equipo; no vienen del SIATA ni de MEData. Las defendemos como elecciones razonables y documentadas, no como verdades externas.
+Estos valores son propios del proyecto; no vienen del SIATA ni de MEData. Cada uno lleva su justificación y ninguno se presenta como una verdad externa.
 
-| Decisión | Valor | Por qué |
+| Parámetro | Valor | Por qué |
 |---|---|---|
 | Unidad de análisis | Una comuna en una hora | La pregunta es "¿habrá un accidente en esta comuna en esta hora?" |
 | Variable objetivo `y` | 1 si hubo al menos un accidente con víctimas | Define un problema de clasificación binaria |
@@ -714,12 +716,12 @@ Los resultados del trabajo, con los números que verificamos en este repositorio
 - **Validación.** Validamos en el tiempo: entrenamos con 2014 a 2018 y probamos en 2019, sin mezclar años; 2020 y enero a junio de 2021 son pruebas de robustez.
 - **Métrica.** Usamos PR-AUC porque solo cerca del 12,5 % de las comuna-hora tiene accidente; la exactitud no sirve con una clase tan rara.
 - **El calendario ya predice casi todo.** Una tabla histórica simple (PR-AUC 0,3145) casi empata con los modelos más complejos (0,316).
-- **Aporte de la lluvia.** Agregar la lluvia mejora el PR-AUC entre +0,002 y +0,006 en 2019 y esa mejora se distingue de cero, pero es pequeña. Ayuda más a calibrar las probabilidades que a ordenar el riesgo.
-- **Calidad de los datos del SIATA.** Probamos tres reglas de calidad y la conclusión no cambia.
+- **Aporte de la lluvia.** Agregar la lluvia mejora el PR-AUC entre +0,002 y +0,006 en 2019 y esa mejora se distingue de cero, pero es pequeña. Ayuda más a calibrar las probabilidades que a ordenar el riesgo. La pestaña Lluvia del tablero lo mide de otra forma: con lluvia es un 16 % más probable que haya un accidente en una comuna y hora que en horas secas iguales; es un aumento moderado frente a las diferencias entre comunas y horas, lo que es coherente con que el modelo mejore poco.
+- **Calidad de los datos del SIATA.** Con las tres reglas de calidad la conclusión es la misma.
 - **Hiperparámetros y sobreajuste.** Afinamos los hiperparámetros con validación cruzada temporal y no cambió nada apreciable; las curvas de aprendizaje muestran que el modelo no sobreajusta y que más datos o más árboles no lo mueven.
 - **Utilidad.** Si cada día se vigilara el 10 % de las comuna-hora, el modelo cubriría cerca del 29,5 % de las horas con accidente; la tabla histórica, 29,1 %, y el azar, 10 %. Los accidentes evitados son escenarios hipotéticos: no medimos ese efecto.
 - **Alcance.** Son asociaciones observadas, no causas, y los datos terminan en septiembre de 2021: no los extrapolamos a las condiciones de hoy.
-- **AWS.** El procesamiento de los datos corre completo en AWS (Glue, Step Functions y Athena) y da exactamente los mismos totales que el computador; el modelo está publicado como API (Lambda y API Gateway) y el Simulador del tablero lo consulta. El entrenamiento y las predicciones los hicimos en el computador.
+- **AWS.** El procesamiento de los datos corre completo en AWS (Glue, Step Functions y Athena) y da exactamente los mismos totales que el computador; el modelo está publicado como API (Lambda y API Gateway) y el Simulador del tablero lo consulta. La tabla de víctimas que alimenta las gráficas del tablero también sale de AWS (job de Glue, S3 y la API) y es idéntica a la del repositorio. El entrenamiento y las predicciones los hicimos en el computador.
 
 ---
 
@@ -733,7 +735,7 @@ Los resultados del trabajo, con los números que verificamos en este repositorio
 | **p1, p2** | Los dos pluviómetros de cada estación (miden lo mismo; son redundantes) |
 | **-999** | El código del SIATA para "sin dato". Nunca se trata como 0 mm |
 | **Calidad** | El código del SIATA por fila (1 y 2 = confiable; los demás = dudoso) |
-| **Regla A, B y C** | Las tres formas que probamos de tratar los códigos de calidad (todos; solo 1 y 2; por sensor) |
+| **Regla A, B y C** | Las tres formas de tratar los códigos de calidad (todos; solo 1 y 2; por sensor) |
 | **Haversine** | Fórmula para calcular la distancia en kilómetros entre dos puntos de latitud y longitud |
 | **Mediana** | El valor central de una lista; no se deja arrastrar por valores extremos |
 | **Acumulado** | La suma de la lluvia de las últimas N horas (aquí 3, 6 y 24) |

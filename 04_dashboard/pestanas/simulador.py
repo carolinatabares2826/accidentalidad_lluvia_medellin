@@ -1,8 +1,8 @@
 """
-Pestana 5: SIMULADOR. Le pregunta al modelo con lluvia (publicado en AWS: Lambda + API Gateway) cuanto cambia la probabilidad
+Pestana 6: SIMULADOR. Le pregunta al modelo con lluvia (publicado en AWS: Lambda + API Gateway) cuanto cambia la probabilidad
 de un accidente con victimas segun la comuna, el dia, la hora y la lluvia. El tablero llama a la API; el modelo no corre aqui.
 
-Antes de iniciar el tablero hay que definir API_URL y API_TOKEN (ver api_modelo.py y el README de esta carpeta).
+La direccion y la clave de la API estan en .streamlit/secrets.toml (ver api_modelo.py y el README de esta carpeta).
 Esta pestana NO usa los filtros de la barra lateral (anios y comunas): tiene sus propios selectores.
 Colores y estilos viven en tema.py; la conexion con la API, en api_modelo.py.
 """

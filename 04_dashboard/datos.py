@@ -5,10 +5,15 @@ La base es una fila por VICTIMA (persona herida o muerta). Un ACCIDENTE es un Ra
   - Accidentes: se cuentan sin repetir el Radicado (tabla `acc`).
   - Victimas, muertos, tipo de victima, edad y sexo: se cuentan por persona (tabla `vic`).
 """
+import io
+import json
 import os
+import sys
 import numpy as np
 import pandas as pd
 import streamlit as st
+
+import api_modelo
 
 AQUI = os.path.dirname(os.path.abspath(__file__))
 ANIOS = list(range(2014, 2022))
@@ -63,12 +68,32 @@ def wilson(k, n, z=1.96):
 
 
 # ---------------- carga (una sola vez; se guarda en memoria) ----------------
-@st.cache_resource(show_spinner="Cargando los datos...")
-def cargar():
+COLUMNAS_VICTIMAS = ["radicado", "anio", "mes", "dow", "hora", "comuna", "quien", "sexo", "edad", "clase", "muerto"]
+
+
+def leer_victimas():
+    """Tabla de victimas (una fila por persona). Primero se pide a AWS (archivo gold/tablero_victimas de S3, a traves de la API);
+    si no hay clave, internet o la API no responde, se usa datos/victimas.csv.gz, que es la misma tabla guardada en el repositorio.
+    Con la variable de entorno TABLERO_DATOS=local se usa siempre el archivo local. Los avisos salen solo por la consola."""
+    if os.environ.get("TABLERO_DATOS", "").strip().lower() != "local":
+        try:
+            vic = pd.read_csv(io.BytesIO(api_modelo.descargar_victimas()))
+            if list(vic.columns) != COLUMNAS_VICTIMAS or vic.empty:
+                raise ValueError("la tabla de AWS no tiene las columnas esperadas")
+            print(f"[datos] víctimas leídas desde AWS ({len(vic)} filas)", file=sys.stderr)
+            return vic
+        except Exception as e:
+            print(f"[datos] no se pudo leer desde AWS ({e}); se usa datos/victimas.csv.gz", file=sys.stderr)
     ruta = os.path.join(AQUI, "datos", "victimas.csv.gz")
     if not os.path.exists(ruta):
         raise FileNotFoundError("No encuentro datos/victimas.csv.gz. Corran: python preparar_datos.py --entrada RUTA/Mede_Victimas_inci.csv")
-    vic = pd.read_csv(ruta)
+    print("[datos] víctimas leídas del archivo local datos/victimas.csv.gz", file=sys.stderr)
+    return pd.read_csv(ruta)
+
+
+@st.cache_resource(show_spinner="Cargando los datos...")
+def cargar():
+    vic = leer_victimas()
     for c in ("quien", "sexo", "edad", "comuna", "clase"):
         vic[c] = vic[c].astype("category")
     vic["clase"] = vic["clase"].astype(str).replace({"Incendio": "Otro"}).astype("category")      # 24 incendios se suman a «Otro»
@@ -108,6 +133,27 @@ def tabla_gravedad(v, columna, orden):
     g.index = g.index.astype(str)
     g["tasa"] = np.where((g["v"] >= MIN_CASOS) & (g["mu"] >= MIN_MUERTOS), 1000 * g["mu"] / g["v"].where(g["v"] > 0, 1), np.nan)
     return g
+
+
+@st.cache_data(show_spinner=False)
+def cargar_lluvia():
+    """Numeros de la pestana Lluvia (datos/lluvia.json, lo genera preparar_lluvia.py). Son resultados ya calculados, no una tabla de filas."""
+    ruta = os.path.join(AQUI, "datos", "lluvia.json")
+    if not os.path.exists(ruta):
+        raise FileNotFoundError("No encuentro datos/lluvia.json. Corran: python preparar_lluvia.py")
+    with open(ruta, encoding="utf-8") as f:
+        return json.load(f)
+
+
+def cargar_mapa():
+    """Limites de las comunas para el mapa de la pestana Lluvia (datos/comunas.json, lo genera preparar_mapa.py).
+    Devuelve {codigo: [poligono, ...]}, cada poligono = [anillo exterior, huecos...], cada anillo = [[longitud, latitud], ...].
+    Si el archivo no esta, devuelve None y la pestana lo avisa (el resto de la pestana funciona igual)."""
+    ruta = os.path.join(AQUI, "datos", "comunas.json")
+    if not os.path.exists(ruta):
+        return None
+    with open(ruta, encoding="utf-8") as f:
+        return json.load(f)["comunas"]
 
 
 def tasa_ciudad(anios):

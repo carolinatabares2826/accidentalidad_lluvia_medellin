@@ -3,7 +3,7 @@
 -- Las genera 02_modelo/generar_predicciones_lluvia.py en el computador; se suben a
 -- s3://proyecto-integrador-accidentes/gold/predicciones/ (carpetas version_modelo=v1/anio=2019/ ... ).
 -- Solo estan los periodos que el modelo NO vio al entrenar: 2019 (prueba), 2020 (pandemia) y 2021 enero a junio.
--- En Athena elija el workgroup proyecto-lluvia y la base de datos proyecto_lluvia. Una sentencia a la vez.
+-- En Athena elija el workgroup primary y la base de datos proyecto_lluvia. Una sentencia a la vez.
 -- Ejecutado el 26 nov en la cuenta del equipo: las sentencias 1, 2, 3 y 5 funcionaron (resultados en el README, Paso 15).
 
 -- Sentencia 1: tabla sobre los archivos Parquet. Particionada por version del modelo y por anio:

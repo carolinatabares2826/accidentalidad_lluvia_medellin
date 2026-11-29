@@ -1,11 +1,13 @@
 {
-  "victimas": 235843,
-  "accidentes": 189111,
-  "muertos": 1949,
+  "victimas": 235833,
+  "accidentes": 189101,
+  "muertos": 1939,
   "filas_vacias_quitadas": 812474,
-  "hora_sin_dato": 7,
-  "comuna_sin_dato": 21726,
-  "radicado_faltante": 5,
+  "registros_descartados": 10,
+  "sin_radicado": 5,
+  "sin_hora": 5,
+  "muertos_descartados": 10,
+  "comuna_sin_dato": 21724,
   "desde": "2014-01-01",
   "hasta": "2021-09-30"
 }

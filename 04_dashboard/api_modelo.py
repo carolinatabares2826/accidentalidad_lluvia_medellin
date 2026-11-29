@@ -1,13 +1,16 @@
 """
-Cliente de la API del modelo con lluvia (AWS: Lambda + API Gateway), para usarlo desde el tablero.
+Cliente de la API en AWS (Lambda + API Gateway), para usarlo desde el tablero: el modelo con lluvia (/salud y /predecir)
+y la tabla de victimas que alimenta los graficos (/datos/victimas).
 
-La direccion de la API y la clave NO estan en el codigo ni en el repositorio. Se leen de:
-  1) las variables de entorno API_URL y API_TOKEN, o
-  2) el archivo .streamlit/secrets.toml (modelo en secrets.toml.ejemplo; la clave real va en secrets.toml, no en el .ejemplo).
+La direccion de la API y la clave NO estan en el codigo: se leen de .streamlit/secrets.toml (llaves API_URL y API_TOKEN; el formato esta en
+secrets.toml.ejemplo). Si existen las variables de entorno API_URL y API_TOKEN, tienen prioridad sobre el archivo.
 API_URL es la direccion base, SIN la ruta (por ejemplo https://xxxx.execute-api.us-east-1.amazonaws.com).
 
 Solo usa la libreria estandar: no hay nada nuevo que instalar. Esta parte no depende de Streamlit.
 """
+import base64
+import gzip
+import hashlib
 import json
 import os
 import socket
@@ -38,8 +41,8 @@ ESCENARIOS = {
     "Lluvia fuerte": dict(lluvia_mm=8.0, lluvia_3h=15.0, lluvia_6h=20.0, lluvia_24h=30.0, horas_secas=0),
 }
 
-MENSAJE_CONFIG = ("El tablero no encontró la dirección o la clave de la API. Defina las variables de entorno API_URL y API_TOKEN "
-                  "antes de iniciar el tablero (están explicadas en el README de esta carpeta), o cree el archivo .streamlit/secrets.toml.")
+MENSAJE_CONFIG = ("El tablero no encontró la dirección o la clave de la API. Revise que .streamlit/secrets.toml tenga las llaves "
+                  "API_URL y API_TOKEN (el formato está en secrets.toml.ejemplo).")
 
 
 def _leer_secrets_junto_al_codigo():
@@ -120,6 +123,23 @@ def salud():
 def predecir(registros):
     """POST /predecir: lista de registros -> {'version', 'umbral', 'resultados': [{'comuna_cod','ts','probabilidad','alerta'}, ...]}."""
     return _llamar("POST", "/predecir", {"registros": registros})
+
+
+def descargar_victimas():
+    """GET /datos/victimas: la tabla de victimas del tablero que esta en S3. Devuelve el CSV ya descomprimido (bytes), listo para
+    pandas.read_csv. Comprueba que el archivo llego completo (huella sha256); si algo falla, lanza ErrorAPI."""
+    r = _llamar("GET", "/datos/victimas")
+    try:
+        crudo = base64.b64decode(r["datos"], validate=True)
+        huella = r["sha256"]
+    except (KeyError, TypeError, ValueError):
+        raise ErrorAPI("La API respondió la tabla de víctimas en un formato inesperado.")
+    if hashlib.sha256(crudo).hexdigest() != huella or len(crudo) != r.get("bytes"):
+        raise ErrorAPI("La tabla de víctimas llegó incompleta o dañada; la huella sha256 no coincide.")
+    try:
+        return gzip.decompress(crudo)
+    except (OSError, EOFError):
+        raise ErrorAPI("La tabla de víctimas no se pudo descomprimir.")
 
 
 def registro(comuna_cod, fecha, hora, lluvia, festivo=False):

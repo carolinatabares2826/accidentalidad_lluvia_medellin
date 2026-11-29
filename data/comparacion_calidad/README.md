@@ -1,12 +1,12 @@
 # Comparación de reglas de calidad de la lluvia
 
 Respaldo de las tres reglas que se probaron para los códigos de calidad del SIATA. **La regla que se usa en el proyecto es la C**
-(sus resultados están en `data/procesado/` y `02_modelo/resultados_lluvia/`). Esta carpeta solo sirve para respaldar que el resultado
-no depende de esa decisión. Todo se deriva de datos del SIATA (uso restringido): no se redistribuye y el repositorio es privado (README de la raíz, sección 7, punto 10).
+(sus resultados están en `data/procesado/` y `02_modelo/resultados_lluvia/`). Esta carpeta respalda que el resultado
+no depende de la regla que se use. Todo se deriva de datos del SIATA (uso restringido): no se redistribuye y el repositorio es privado (README de la raíz, sección 7, punto 10).
 
 | Subcarpeta | Regla | Contenido |
 | --- | --- | --- |
-| `regla_A_todos/` | A: todos los códigos (la versión anterior del proyecto) | Los 7 archivos que había en `data/procesado/` antes del cambio, `resultados_modelo/` (lo que había en `02_modelo/resultados_lluvia/`) y `scripts_antes/` (los dos scripts originales, sin cambios) |
+| `regla_A_todos/` | A: todos los códigos | Los 7 archivos de lluvia de la regla A, `resultados_modelo/` (los resultados del modelo con esa regla) y `scripts_antes/` (los dos scripts con los que se generaron) |
 | `regla_B_solo_1y2/` | B: solo filas con código 1 o 2 | Las tres tablas de lluvia, `reporte_lluvia.txt`, `regla_calidad.txt` y `resultados_modelo/` |
 
 Cómo se generó cada una (desde la carpeta raíz del proyecto):

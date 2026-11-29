@@ -1,8 +1,8 @@
 {
-  "Comment": "Pipeline lluvia y accidentalidad: la plata de lluvia y la de accidentes en paralelo, y luego la grilla comuna x hora con lluvia (oro)",
-  "StartAt": "Plata en paralelo",
+  "Comment": "Pipeline lluvia y accidentalidad: los tres jobs que solo leen raw/ (plata de lluvia, plata de accidentes y tabla de victimas del tablero) en paralelo, y luego la grilla comuna x hora con lluvia (oro)",
+  "StartAt": "Jobs desde raw en paralelo",
   "States": {
-    "Plata en paralelo": {
+    "Jobs desde raw en paralelo": {
       "Type": "Parallel",
       "Branches": [
         {
@@ -23,6 +23,17 @@
               "Type": "Task",
               "Resource": "arn:aws:states:::glue:startJobRun.sync",
               "Parameters": { "JobName": "accidentes_silver" },
+              "End": true
+            }
+          }
+        },
+        {
+          "StartAt": "Glue tablero_victimas",
+          "States": {
+            "Glue tablero_victimas": {
+              "Type": "Task",
+              "Resource": "arn:aws:states:::glue:startJobRun.sync",
+              "Parameters": { "JobName": "tablero_victimas" },
               "End": true
             }
           }

@@ -1,5 +1,5 @@
 -- Paso bronze (SIATA): los datos de lluvia tal como llegaron, sin cambiar nada.
--- En Athena elija el workgroup proyecto-lluvia y la base de datos proyecto_lluvia.
+-- En Athena elija el workgroup primary y la base de datos proyecto_lluvia.
 -- Ejecute UNA sentencia a la vez (seleccionela y presione Run).
 
 -- Sentencia 1: tabla sobre la carpeta raw/siata/ (Athena lee tambien las subcarpetas,

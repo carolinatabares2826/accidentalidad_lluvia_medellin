@@ -26,7 +26,7 @@ y una parte de ese tiempo corrió con otros procesos al tiempo. Si dos scripts d
 
 Desde la raíz del proyecto, con `data/procesado/grilla_con_lluvia.csv.gz` ya generada por `01_preparacion_datos/lluvia_horaria.py` (regla C).
 Se necesita pandas, numpy, scikit-learn y matplotlib. **Corra primero el 02**: deja `mejores_hiperparametros.json`, que leen los demás.
-Sin ese archivo, los demás scripts avisan y usan los hiperparámetros originales del proyecto.
+Sin ese archivo, los demás scripts avisan y usan los hiperparámetros de referencia del proyecto (100 árboles, 31 hojas, tasa 0,08).
 
 ```
 python 02_modelo/evaluacion_modelo/02_busqueda_hiperparametros.py --grilla data/procesado/grilla_con_lluvia.csv.gz --salida 02_modelo/evaluacion_modelo/resultados_hiperparametros
@@ -47,9 +47,9 @@ computador del equipo, salvo la comparación de 500 árboles (2,599), que sale d
 
 **Búsqueda de hiperparámetros** (3 pliegues que respetan el tiempo: entrenar 2014–2015 y validar 2016, hasta 2016 y validar 2017, hasta 2017 y validar 2018).
 - Regresión logística: se probaron 7 valores de C por familia. Dentro de cada familia, todos quedan a menos de 0,0011 de PR-AUC entre sí.
-- Gradient boosting: 14 configuraciones al azar más la original, cada una con 25, 50, 100, 150, 200 y 300 árboles. La mejor y la peor quedan a menos de 0,002.
+- Gradient boosting: 14 configuraciones al azar más la de referencia, cada una con 25, 50, 100, 150, 200 y 300 árboles. La mejor y la peor quedan a menos de 0,002.
   Para comparar: de un año de validación a otro, el PR-AUC cambia ±0,017.
-- La mejor configuración con lluvia coincide con la original (100 árboles, 31 hojas, tasa 0,08): el proyecto ya estaba en la meseta.
+- La mejor configuración con lluvia coincide con la de referencia (100 árboles, 31 hojas, tasa 0,08): el proyecto ya estaba en la meseta.
   En 2019 el PR-AUC pasa de 0,3207 a 0,3212 (con lluvia) y de 0,3156 a 0,3154 (sin lluvia): afinar no cambia nada apreciable.
 - Efecto de la lluvia con los hiperparámetros elegidos (diferencia de PR-AUC en 2019, IC 95 % por semanas): regresión logística +0,0023 [+0,0013, +0,0033];
   logística con lluvia por franja +0,0032 [+0,0017, +0,0048]; gradient boosting +0,0059 [+0,0037, +0,0080].
@@ -94,7 +94,7 @@ cambia las probabilidades en una mediana de ×1,15 (el 90 % entre ×0,99 y ×1,3
 
 ## 5. Lectura de los resultados
 
-- **Hiperparámetros.** La búsqueda no mejoró el modelo porque la configuración original ya estaba en la meseta: las 15 configuraciones quedan a menos de 0,002 entre sí, y el PR-AUC cambia ±0,017 entre años.
+- **Hiperparámetros.** La búsqueda no mejoró el modelo porque la configuración de referencia ya estaba en la meseta: las 15 configuraciones quedan a menos de 0,002 entre sí, y el PR-AUC cambia ±0,017 entre años.
 - **Sobreajuste.** Con todos los datos no hay: entrenamiento 2,64 y validación 2,62 veces el azar. Sí aparece si se usa muy poco dato (5 %) o más de unos 100 árboles; las curvas de aprendizaje lo muestran.
 - **Sesgo o varianza.** Con todos los datos, el límite es el sesgo (información): la logística plana desde 25 % de los datos lo muestra. Es lo esperable cuando solo hay calendario y lluvia.
 - **Dónde falla.** En comunas de baja frecuencia con un umbral único, en madrugada y domingos, y subestima 2019 en conjunto (0,117 contra 0,125).

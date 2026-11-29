@@ -4,6 +4,7 @@ API del modelo final con lluvia (Lambda + API Gateway HTTP).
 Rutas:
   GET  /salud      -> version del modelo, umbral y metricas (sirve para comprobar que la API esta viva)
   POST /predecir   -> probabilidad de al menos un accidente con victimas por comuna y hora
+  GET  /datos/victimas -> tabla de victimas del tablero (gold/tablero_victimas/victimas.csv.gz de S3), sin cargar el modelo
 
 Cuerpo de POST /predecir (un registro o una lista):
   {"registros": [{"comuna_cod": 6, "ts": "2019-03-07T10:00:00", "lluvia_mm": 1.2, "lluvia_3h": 2.0,
@@ -16,7 +17,11 @@ Respuesta: {"version", "umbral", "resultados": [{"comuna_cod", "ts", "probabilid
 Variables de entorno de la funcion:
   MODEL_BUCKET  bucket de S3 (por defecto proyecto-integrador-accidentes)
   MODEL_KEY     ruta del modelo en S3 (por defecto models/gb_lluvia/v1/modelo_gb_lluvia_v1.joblib)
+  VICTIMAS_KEY  ruta de la tabla de victimas del tablero (por defecto gold/tablero_victimas/victimas.csv.gz)
   API_TOKEN     clave que debe llegar en el encabezado x-api-key (si esta vacia, no se exige)
+
+Respuesta de GET /datos/victimas: {"formato": "csv.gz", "bytes", "sha256", "datos"}; "datos" es el archivo comprimido en base64 y
+"sha256" es la huella de esos mismos bytes comprimidos, para que el tablero compruebe que llegaron completos.
 
 Las variables del modelo se calculan igual que en modelo_con_lluvia.py: hora, dia de la semana (0 = lunes), mes,
 festivo, anio - 2014, y log(1 + lluvia) de la hora y de 3, 6 y 24 horas, log(1 + horas secas) e indicador de lluvia (>= 0,1 mm).
@@ -31,6 +36,7 @@ import numpy as np
 
 BUCKET = os.environ.get("MODEL_BUCKET", "proyecto-integrador-accidentes")
 CLAVE = os.environ.get("MODEL_KEY", "models/gb_lluvia/v1/modelo_gb_lluvia_v1.joblib")
+CLAVE_VICTIMAS = os.environ.get("VICTIMAS_KEY", "gold/tablero_victimas/victimas.csv.gz")
 TOKEN = os.environ.get("API_TOKEN", "")
 CAMPOS = ["comuna_cod", "ts", "lluvia_mm", "lluvia_3h", "lluvia_6h", "lluvia_24h", "horas_secas"]
 MAX_REGISTROS = 5000
@@ -52,6 +58,25 @@ def cargar_modelo():
 
 class ErrorEntrada(ValueError):
     pass
+
+
+class ErrorNoEncontrado(Exception):
+    pass
+
+
+def datos_victimas():
+    """La tabla de victimas del tablero, tal como la dejo el job tablero_victimas.py en S3 (comprimida, en base64)."""
+    import base64
+    import hashlib
+    import boto3
+    try:
+        crudo = boto3.client("s3").get_object(Bucket=BUCKET, Key=CLAVE_VICTIMAS)["Body"].read()
+    except Exception as e:
+        if getattr(e, "response", {}).get("Error", {}).get("Code") in ("NoSuchKey", "404"):
+            raise ErrorNoEncontrado(f"no existe s3://{BUCKET}/{CLAVE_VICTIMAS}; falta correr el job tablero_victimas")
+        raise
+    return {"formato": "csv.gz", "bytes": len(crudo), "sha256": hashlib.sha256(crudo).hexdigest(),
+            "datos": base64.b64encode(crudo).decode("ascii")}
 
 
 def a_fila(r, paquete):
@@ -118,8 +143,10 @@ def lambda_handler(event, context=None):
             cabeceras = {k.lower(): v for k, v in (event.get("headers") or {}).items()}
             if cabeceras.get("x-api-key") != TOKEN:
                 return respuesta(401, {"error": "falta o es incorrecta la clave x-api-key"})
-        paquete = cargar_modelo()
         ruta = (event.get("rawPath") or "") if http else "/predecir"
+        if http and ruta.rstrip("/").endswith("/datos/victimas"):         # no necesita el modelo
+            return respuesta(200, datos_victimas())
+        paquete = cargar_modelo()
         if http and ruta.rstrip("/").endswith("/salud"):
             return respuesta(200, salud(paquete))
         crudo = event.get("body") if http else event
@@ -131,6 +158,8 @@ def lambda_handler(event, context=None):
         return respuesta(200, resultado) if http else resultado
     except ErrorEntrada as e:
         return respuesta(400, {"error": str(e)}) if http else {"error": str(e)}
+    except ErrorNoEncontrado as e:
+        return respuesta(404, {"error": str(e)})
     except json.JSONDecodeError:
         return respuesta(400, {"error": "el cuerpo no es JSON valido"})
     except Exception as e:                                    # error inesperado: queda en los registros de CloudWatch

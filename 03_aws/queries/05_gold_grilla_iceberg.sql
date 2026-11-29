@@ -1,6 +1,6 @@
 -- Oro (gold): la grilla comuna x hora con lluvia que dejo el job de Glue 2 (grilla_con_lluvia), registrada en Athena y
 -- convertida a tabla ICEBERG. Ejecutar DESPUES de que el job termine en Succeeded.
--- En Athena elija el workgroup proyecto-lluvia y la base de datos proyecto_lluvia. Una sentencia a la vez.
+-- En Athena elija el workgroup primary y la base de datos proyecto_lluvia. Una sentencia a la vez.
 -- Este SQL NO se ha ejecutado todavia en la cuenta del equipo: si una sentencia falla, pegar el error completo.
 
 -- Sentencia 1: tabla sobre la salida de Glue (Parquet particionado por anio).
