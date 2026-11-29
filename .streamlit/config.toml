@@ -1,9 +1,13 @@
-# Tema claro fijo: la paleta de los graficos esta calibrada para fondo claro.
-# Streamlit lee esta carpeta cuando se ejecuta desde la raiz del proyecto: streamlit run 03_dashboard/app.py
+# Tema de colores del tablero cuando se ejecuta desde la RAIZ del repositorio:
+#   python -m streamlit run 04_dashboard/app.py
+# (Streamlit lee la carpeta .streamlit de donde se escribe el comando). Es igual al de 04_dashboard/.streamlit/config.toml.
 [theme]
 base = "light"
-primaryColor = "#2a78d6"
-backgroundColor = "#ffffff"
-secondaryBackgroundColor = "#f4f4f1"
-textColor = "#0b0b0b"
+primaryColor = "#B87300"
+backgroundColor = "#FFFFFF"
+secondaryBackgroundColor = "#FFFFFF"
+textColor = "#14212B"
 font = "sans serif"
+
+[browser]
+gatherUsageStats = false

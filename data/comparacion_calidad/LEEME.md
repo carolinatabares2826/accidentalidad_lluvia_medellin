@@ -2,7 +2,7 @@
 
 Respaldo de las tres reglas que se probaron para los códigos de calidad del SIATA. **La regla que se usa en el proyecto es la C**
 (sus resultados están en `data/procesado/` y `02_modelo/resultados_lluvia/`). Esta carpeta solo sirve para sustentar que el resultado
-no depende de esa decisión. Todo se deriva de datos del SIATA: no subir a GitHub ni redistribuir.
+no depende de esa decisión. Todo se deriva de datos del SIATA (uso restringido): no se redistribuye y el repositorio es privado (README de la raíz, sección 7, punto 10).
 
 | Subcarpeta | Regla | Contenido |
 | --- | --- | --- |

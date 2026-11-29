@@ -1,0 +1,72 @@
+[
+  {
+    "entrada": {
+      "comuna_cod": 11,
+      "ts": "2019-06-15T13:00:00",
+      "lluvia_mm": 0.0,
+      "lluvia_3h": 0.0,
+      "lluvia_6h": 0.0,
+      "lluvia_24h": 2.794,
+      "horas_secas": 6,
+      "festivo": 0
+    },
+    "probabilidad_esperada": 0.3065836984046438,
+    "y_real": 0
+  },
+  {
+    "entrada": {
+      "comuna_cod": 60,
+      "ts": "2019-09-03T08:00:00",
+      "lluvia_mm": 0.0,
+      "lluvia_3h": 0.0,
+      "lluvia_6h": 0.0,
+      "lluvia_24h": 0.0,
+      "horas_secas": 53,
+      "festivo": 0
+    },
+    "probabilidad_esperada": 0.029168764212071572,
+    "y_real": 0
+  },
+  {
+    "entrada": {
+      "comuna_cod": 13,
+      "ts": "2019-04-23T22:00:00",
+      "lluvia_mm": 0.0,
+      "lluvia_3h": 0.0,
+      "lluvia_6h": 0.0,
+      "lluvia_24h": 0.508,
+      "horas_secas": 21,
+      "festivo": 0
+    },
+    "probabilidad_esperada": 0.039856489118867085,
+    "y_real": 0
+  },
+  {
+    "entrada": {
+      "comuna_cod": 10,
+      "ts": "2019-02-20T12:00:00",
+      "lluvia_mm": 0.0,
+      "lluvia_3h": 0.0,
+      "lluvia_6h": 0.0,
+      "lluvia_24h": 13.97,
+      "horas_secas": 6,
+      "festivo": 0
+    },
+    "probabilidad_esperada": 0.4425700337216792,
+    "y_real": 0
+  },
+  {
+    "entrada": {
+      "comuna_cod": 4,
+      "ts": "2019-01-11T22:00:00",
+      "lluvia_mm": 0.0,
+      "lluvia_3h": 0.0,
+      "lluvia_6h": 0.0,
+      "lluvia_24h": 0.762,
+      "horas_secas": 20,
+      "festivo": 0
+    },
+    "probabilidad_esperada": 0.13814310709641603,
+    "y_real": 0
+  }
+]

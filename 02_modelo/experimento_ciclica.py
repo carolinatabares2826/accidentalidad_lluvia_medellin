@@ -11,7 +11,7 @@ Que hace:
   - Mide PR-AUC (mas alto es mejor) en cada anio.
   - Es un experimento SIN lluvia: solo compara como se codifica la hora y el dia.
 
-Resultado: resultado_ciclica.csv (una fila por variante) y la lectura en LEEME.txt.
+Resultado: resultado_ciclica.csv (una fila por variante). La lectura esta en el README de la raiz (seccion 4.3).
 Conclusion con nuestros datos: la codificacion ciclica NO mejora; reemplazar one-hot por seno/coseno empeora la logistica
 y en gradient boosting no hay diferencia. No se adopta. Se conserva para poder sustentarlo.
 Nota: dia_semana va de 0 (lunes) a 6 (domingo); con /7 el ciclo es el mismo que con dias 1 a 7.

@@ -1,0 +1,28 @@
+{
+  "version_modelo": "v1",
+  "umbral": 0.2034757885370673,
+  "anios": {
+    "2019": {
+      "filas": 153561,
+      "alertas": 25781,
+      "y_real": 19239,
+      "aciertos": 8019,
+      "suma_probabilidad": 17969.94
+    },
+    "2020": {
+      "filas": 153302,
+      "alertas": 25856,
+      "y_real": 15062,
+      "aciertos": 6066,
+      "suma_probabilidad": 17978.26
+    },
+    "2021": {
+      "filas": 76151,
+      "alertas": 13259,
+      "y_real": 7906,
+      "aciertos": 3313,
+      "suma_probabilidad": 9081.64
+    }
+  },
+  "total_filas": 383014
+}

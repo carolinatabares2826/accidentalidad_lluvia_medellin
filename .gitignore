@@ -1,0 +1,10 @@
+# Claves y direcciones privadas: nunca al repositorio
+**/secrets.toml
+.env
+
+# Cache de Python
+__pycache__/
+*.pyc
+
+# Carpeta de revisión antes de borrar (no se sube)
+_to_delete/

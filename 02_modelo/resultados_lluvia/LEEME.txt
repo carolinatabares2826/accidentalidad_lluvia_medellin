@@ -1,6 +1,0 @@
-Resultados del modelo con lluvia, con la regla de calidad C (por sensor).
-Entrada: data/procesado/grilla_con_lluvia.csv.gz.  Comando:
-  python 02_modelo/modelo_con_lluvia.py --grilla data/procesado/grilla_con_lluvia.csv.gz --salida 02_modelo/resultados_lluvia
-Se quitaron 46.475 filas sin dato de lluvia (3,8 %). Versiones usadas: pandas 3.0.5, scikit-learn 1.9.1, numpy 2.5.3, matplotlib 3.11.2.
-Los resultados anteriores (regla A) estan en data/comparacion_calidad/regla_A_todos/resultados_modelo/.
-Son asociaciones observadas, no causas.

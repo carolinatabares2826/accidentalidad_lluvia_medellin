@@ -1,0 +1,40 @@
+{
+  "Comment": "Pipeline lluvia y accidentalidad: la plata de lluvia y la de accidentes en paralelo, y luego la grilla comuna x hora con lluvia (oro)",
+  "StartAt": "Plata en paralelo",
+  "States": {
+    "Plata en paralelo": {
+      "Type": "Parallel",
+      "Branches": [
+        {
+          "StartAt": "Glue lluvia_estacion_hora",
+          "States": {
+            "Glue lluvia_estacion_hora": {
+              "Type": "Task",
+              "Resource": "arn:aws:states:::glue:startJobRun.sync",
+              "Parameters": { "JobName": "lluvia_estacion_hora" },
+              "End": true
+            }
+          }
+        },
+        {
+          "StartAt": "Glue accidentes_silver",
+          "States": {
+            "Glue accidentes_silver": {
+              "Type": "Task",
+              "Resource": "arn:aws:states:::glue:startJobRun.sync",
+              "Parameters": { "JobName": "accidentes_silver" },
+              "End": true
+            }
+          }
+        }
+      ],
+      "Next": "Glue grilla_con_lluvia"
+    },
+    "Glue grilla_con_lluvia": {
+      "Type": "Task",
+      "Resource": "arn:aws:states:::glue:startJobRun.sync",
+      "Parameters": { "JobName": "grilla_con_lluvia" },
+      "End": true
+    }
+  }
+}

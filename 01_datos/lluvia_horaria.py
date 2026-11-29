@@ -42,7 +42,8 @@ Uso:
 Para comparar reglas de calidad use otra carpeta de salida, p. ej.:  --calidad-modo todas --salida data/comparacion_calidad/regla_A_todos
 (el cache por estacion guarda la regla con la que se hizo; si no coincide con la pedida, se recalcula)
 Requiere: pandas, numpy.
-NO subir a GitHub los CSV por estacion (aviso de uso de SIATA); consulten la carta antes de publicar datos derivados.
+Los CSV por estacion son datos del SIATA (uso restringido, no se redistribuyen): solo en repositorios privados; antes de publicar
+datos derivados hay que revisar las condiciones de uso (README de la raiz, seccion 7, punto 10).
 """
 import argparse, glob, os, re, sys, time
 import numpy as np, pandas as pd

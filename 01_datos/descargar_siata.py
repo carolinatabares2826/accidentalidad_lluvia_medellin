@@ -11,7 +11,8 @@ Solo usa la libreria estandar de Python (3.8+). Es respetuoso con el servidor:
 una descarga a la vez, pausa entre peticiones, reintentos y reanudacion
 (no vuelve a bajar lo que ya existe).
 
-IMPORTANTE: no suban los CSV descargados a GitHub (condiciones de uso del SIATA).
+IMPORTANTE: los datos del SIATA son de uso restringido (solo para este trabajo academico, no se redistribuyen). Los CSV descargados
+solo deben estar en repositorios privados; ver README de la raiz, seccion 7, punto 10.
 """
 import argparse, csv, json, os, re, sys, time, urllib.error, urllib.parse, urllib.request
 
