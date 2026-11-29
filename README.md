@@ -1,20 +1,27 @@
 # Lluvia y accidentalidad vial en Medellín
 
-Proyecto integrador de la Maestría en Ciencia de Datos y Analítica (EAFIT). **aprendizaje automático**, **almacenamiento y procesamiento de grandes datos** y **visualización de datos**.
+Proyecto integrador de la Maestría en Ciencia de Datos y Analítica (EAFIT), que une tres cursos: **aprendizaje automático**, **almacenamiento y procesamiento de grandes datos** y **visualización de datos**.
+
+**Integrantes:** Juan Pablo Bran, Pedro Cano y Anlly Carolina Tabares · **Entrega:** 30 de noviembre de 2026
 
 Este README es el mapa del repositorio. Para cada carpeta dice **qué hay, para qué sirve, por qué lo hicimos así y cómo se ejecuta**.
 
 **Contenido**
 
-1. Contexto del proyecto
-2. Mapa del repositorio
-3. Cómo ejecutar el tablero
-4. Carpetas: `01_datos`, `data`, `02_modelo`, `03_aws` y `04_dashboard`
-5. Decisiones que tomamos nosotros
-6. Reproducir todo de principio a fin
-7. Límites: lo que este trabajo no dice
-8. Frases clave para la sustentación
-9. Glosario
+1. [Contexto del proyecto](#1-contexto-del-proyecto)
+2. [Mapa del repositorio](#2-mapa-del-repositorio)
+3. [Cómo ejecutar el tablero](#3-cómo-ejecutar-el-tablero)
+4. [Carpeta por carpeta](#4-carpeta-por-carpeta)
+   - [4.1 `01_preparacion_datos/`: de los archivos originales a la tabla del modelo](#41-01_preparacion_datos-de-los-archivos-originales-a-la-tabla-del-modelo)
+   - [4.2 `data/`: los datos, separados en "original" y "calculado"](#42-data-los-datos-separados-en-original-y-calculado)
+   - [4.3 `02_modelo/`: entrenar, comparar y evaluar](#43-02_modelo-entrenar-comparar-y-evaluar)
+   - [4.4 `03_aws/`: almacenamiento y procesamiento de grandes datos](#44-03_aws-almacenamiento-y-procesamiento-de-grandes-datos)
+   - [4.5 `04_dashboard/`: el tablero](#45-04_dashboard-el-tablero)
+5. [Decisiones que tomamos nosotros](#5-decisiones-que-tomamos-nosotros)
+6. [Reproducir todo de principio a fin](#6-reproducir-todo-de-principio-a-fin)
+7. [Límites: lo que este trabajo no dice](#7-límites-lo-que-este-trabajo-no-dice)
+8. [Resultados principales](#8-resultados-principales)
+9. [Glosario](#9-glosario)
 
 ---
 
@@ -50,7 +57,7 @@ Este README es el mapa del repositorio. Para cada carpeta dice **qué hay, para 
 
 | Carpeta | Qué hay | Para qué sirve | Se ejecuta con |
 |---|---|---|---|
-| [`01_datos/`](01_datos) | Scripts que preparan los datos, la lista de estaciones de lluvia, la asignación de estaciones por comuna y `salidas_accidentes/` (accidentes limpios y la grilla comuna × hora) | Pasar de los archivos originales a la tabla con la que se entrena el modelo | Scripts de Python (sección 4.1) |
+| [`01_preparacion_datos/`](01_preparacion_datos) | Scripts que preparan los datos, la lista de estaciones de lluvia, la asignación de estaciones por comuna y `salidas_accidentes/` (accidentes limpios y la grilla comuna × hora) | Pasar de los archivos originales a la tabla con la que se entrena el modelo | Scripts de Python (sección 4.1) |
 | [`data/`](data) | `raw/` (datos originales, no se tocan), `procesado/` (resultados con la regla de calidad elegida) y `comparacion_calidad/` (reglas probadas y descartadas) | Guardar los datos separados en "original" y "calculado" | No se ejecuta; la llenan los scripts (sección 4.2) |
 | [`02_modelo/`](02_modelo) | Modelo base, modelo con lluvia, un experimento, el modelo final guardado, las predicciones y `evaluacion_modelo/` | Entrenar, comparar y evaluar los modelos | Scripts de Python (sección 4.3) |
 | [`03_aws/`](03_aws) | Jobs de Glue (Spark), consultas de Athena, orquestación con Step Functions, la API del modelo, capturas y un README paso a paso | Todo lo de la parte de almacenamiento y procesamiento de grandes datos | Consola de AWS; ver [`03_aws/README.md`](03_aws/README.md) (sección 4.4) |
@@ -66,7 +73,7 @@ MEData: Mede_Victimas_inci.csv                  SIATA: 1.697 CSV de lluvia (una 
         |                                                 |
         | preparar_accidentes.py                          | auditoria_siata.py     -> data/procesado/auditoria_*
         v                                                 | mapa_comuna_estacion.py -> comuna_estaciones.csv
-  01_datos/salidas_accidentes/                            |
+  01_preparacion_datos/salidas_accidentes/                |
     incidentes_limpio + grilla_comuna_hora ---------------+
                                                           v  lluvia_horaria.py
                                      data/procesado/grilla_con_lluvia.csv.gz   <- la tabla del modelo
@@ -125,7 +132,7 @@ Se abre en el navegador en `http://localhost:8501`. Las cuatro primeras pestaña
 
 ## 4. Carpeta por carpeta
 
-### 4.1 `01_datos/`: de los archivos originales a la tabla del modelo
+### 4.1 `01_preparacion_datos/`: de los archivos originales a la tabla del modelo
 
 **Qué hay aquí**
 
@@ -149,7 +156,7 @@ Se abre en el navegador en `http://localhost:8501`. Las cuatro primeras pestaña
 **Cómo se ejecuta** (desde la raíz; vuelve a escribir `salidas_accidentes/`, así que para solo probar usa otra carpeta en `--salida`):
 
 ```
-python 01_datos/preparar_accidentes.py --entrada data/raw/accidentes/Mede_Victimas_inci.csv --salida 01_datos/salidas_accidentes
+python 01_preparacion_datos/preparar_accidentes.py --entrada data/raw/accidentes/Mede_Victimas_inci.csv --salida 01_preparacion_datos/salidas_accidentes
 ```
 
 **Qué hace paso a paso**
@@ -198,8 +205,8 @@ Cifras del reporte: 1.048.317 filas leídas, 235.843 con datos, 5 sin fecha u ho
 **Cómo se ejecuta** (usa solo la librería estándar de Python; primero siempre en modo prueba):
 
 ```
-python 01_datos/descargar_siata.py --estaciones 01_datos/estaciones_a_descargar.csv --prioridad 1 --dry-run
-python 01_datos/descargar_siata.py --estaciones 01_datos/estaciones_a_descargar.csv --prioridad 1
+python 01_preparacion_datos/descargar_siata.py --estaciones 01_preparacion_datos/estaciones_a_descargar.csv --prioridad 1 --dry-run
+python 01_preparacion_datos/descargar_siata.py --estaciones 01_preparacion_datos/estaciones_a_descargar.csv --prioridad 1
 ```
 
 `--dry-run` solo lista lo que bajaría, sin bajar nada. `--diagnostico` prueba si la API del SIATA responde y cuánto tarda; es lo primero que hay que correr si la descarga falla, porque el SIATA puede cambiar o limitar el acceso automático.
@@ -226,7 +233,7 @@ python 01_datos/descargar_siata.py --estaciones 01_datos/estaciones_a_descargar.
 **Cómo se ejecuta** (unos 2 minutos, en 2 procesos):
 
 ```
-python 01_datos/auditoria_siata.py --raw data/raw/siata --salida data/procesado
+python 01_preparacion_datos/auditoria_siata.py --raw data/raw/siata --salida data/procesado
 ```
 
 **Por qué así.** Separamos **medir** de **decidir**: aquí solo se mide y las decisiones (qué se descarta) están en `lluvia_horaria.py`. Es la evidencia de "esto encontramos en los datos y por eso limpiamos de esta forma". Deja 4 tablas en `data/procesado/`.
@@ -248,7 +255,7 @@ python 01_datos/auditoria_siata.py --raw data/raw/siata --salida data/procesado
 **Cómo se ejecuta:**
 
 ```
-python 01_datos/mapa_comuna_estacion.py --estaciones 01_datos/estaciones_a_descargar.csv --incidentes 01_datos/salidas_accidentes/incidentes_limpio.csv.gz --salida 01_datos/comuna_estaciones.csv
+python 01_preparacion_datos/mapa_comuna_estacion.py --estaciones 01_preparacion_datos/estaciones_a_descargar.csv --incidentes 01_preparacion_datos/salidas_accidentes/incidentes_limpio.csv.gz --salida 01_preparacion_datos/comuna_estaciones.csv
 ```
 
 **Paso a paso**
@@ -279,7 +286,7 @@ Ejemplo, comuna 1 (no tiene estación propia): estación 40 (1,08 km), 16 (2,34)
 **Cómo se ejecuta** (es la parte lenta, porque lee los 2,3 GB de archivos crudos; usa 4 procesos en paralelo y guarda un caché para no repetir esa lectura):
 
 ```
-python 01_datos/lluvia_horaria.py --raw data/raw/siata --mapa 01_datos/comuna_estaciones.csv --grilla 01_datos/salidas_accidentes/grilla_comuna_hora.csv.gz --salida data/procesado
+python 01_preparacion_datos/lluvia_horaria.py --raw data/raw/siata --mapa 01_preparacion_datos/comuna_estaciones.csv --grilla 01_preparacion_datos/salidas_accidentes/grilla_comuna_hora.csv.gz --salida data/procesado
 ```
 
 Opciones útiles: `--calidad-modo todas` (regla A) o `estricta` (regla B), `--rehacer` (recalcular aunque exista el caché), `--procesos` (cuántos procesos en paralelo; 1 = sin paralelo) y los umbrales: `--min-validos` (54), `--max-mm-lectura` (5), `--umbral-llueve` (0,1) y `--tope-secas` (72).
@@ -382,7 +389,7 @@ lluvia por ESTACIÓN y hora   lluvia por COMUNA y hora   lluvia + accidentes por
 - *De la lluvia:* `lluvia_mm`, `lluvia_3h`, `lluvia_6h`, `lluvia_24h`, `horas_secas`, `llueve`, `estacion_usada` y `estacion_principal`.
 - *Nueva:* `lluvia_disponible` (1 si hay dato de lluvia en esa fila, 0 si no).
 
-Ejemplo del respaldo de estaciones: en la comuna 1, el 2014-02-11 a las 16:00, la estación ideal es la 40, pero ese día no tenía dato válido y se usó la siguiente de la cadena (la 16); por eso `estacion_usada` = 16 y `estacion_principal` = 40. La tabla sin lluvia (`01_datos/salidas_accidentes`) no se tocó: esta es una copia ampliada, no un reemplazo.
+Ejemplo del respaldo de estaciones: en la comuna 1, el 2014-02-11 a las 16:00, la estación ideal es la 40, pero ese día no tenía dato válido y se usó la siguiente de la cadena (la 16); por eso `estacion_usada` = 16 y `estacion_principal` = 40. La tabla sin lluvia (`01_preparacion_datos/salidas_accidentes`) no se tocó: esta es una copia ampliada, no un reemplazo.
 
 #### `data/comparacion_calidad/`
 
@@ -403,7 +410,7 @@ Aquí está el respaldo de la decisión: las otras dos reglas de calidad que pro
 
 La regla sí cambia cuántas horas se consideran lluviosas (11,55 % de las horas-comuna con la A contra 9,80 % con la B), pero la mejora que aporta la lluvia al modelo es casi la misma en las tres, y en las tres el intervalo de confianza no incluye el cero. Por eso la decisión no cambia la conclusión. Con la regla A el modelo quitaba 13.228 filas por falta de lluvia (1,08 %); con la C quita 46.475 (3,8 %), y con la B, 59.995 (4,91 %). La diferencia viene de que los acumulados de 3, 6 y 24 horas necesitan todas sus horas: una sola hora sin dato deja sin valor a todas las ventanas que la incluyen.
 
-Contiene `regla_A_todos/` (los archivos que había en `procesado/` antes del cambio, sus resultados del modelo y los dos scripts originales en `scripts_antes/`), `regla_B_solo_1y2/` y un `LEEME.md` con los comandos para regenerar cada regla. Se comprobó que el script actual con `--calidad-modo todas` reproduce exactamente las tablas de la regla A.
+Contiene `regla_A_todos/` (los archivos que había en `procesado/` antes del cambio, sus resultados del modelo y los dos scripts originales en `scripts_antes/`), `regla_B_solo_1y2/` y un `README.md` con los comandos para regenerar cada regla. Se comprobó que el script actual con `--calidad-modo todas` reproduce exactamente las tablas de la regla A.
 
 ---
 
@@ -443,7 +450,7 @@ Contiene `regla_A_todos/` (los archivos que había en `procesado/` antes del cam
 **Cómo se ejecutan** (desde la raíz):
 
 ```
-python 02_modelo/modelo_base_sin_lluvia.py --grilla 01_datos/salidas_accidentes/grilla_comuna_hora.csv.gz --salida 02_modelo/resultados_base
+python 02_modelo/modelo_base_sin_lluvia.py --grilla 01_preparacion_datos/salidas_accidentes/grilla_comuna_hora.csv.gz --salida 02_modelo/resultados_base
 python 02_modelo/modelo_con_lluvia.py --grilla data/procesado/grilla_con_lluvia.csv.gz --salida 02_modelo/resultados_lluvia
 python 02_modelo/experimento_ciclica.py --grilla data/procesado/grilla_con_lluvia.csv.gz --salida 02_modelo/resultados_ciclica
 python 02_modelo/guardar_modelo_lluvia.py --grilla data/procesado/grilla_con_lluvia.csv.gz --version v1
@@ -559,12 +566,12 @@ python 02_modelo/evaluacion_modelo/03_curvas_aprendizaje.py       --grilla data/
   api/                   La función Lambda del modelo y su prueba funcional
 ```
 
-**Para qué sirve.** Reconstruir en la nube, con procesamiento distribuido, lo que hacemos en el computador con `01_datos/`, y publicar el modelo.
+**Para qué sirve.** Reconstruir en la nube, con procesamiento distribuido, lo que hacemos en el computador con `01_preparacion_datos/`, y publicar el modelo.
 
 **Cómo está armado**
 
 - **S3** guarda todo en zonas: `raw/` (originales, sin tocar), `silver/` (limpio, en Parquet particionado por año), `gold/` (listo para modelar, en Parquet e Iceberg), `reference/` (datos de apoyo, como la lista de estaciones de cada comuna), `models/` (el modelo versionado) y `gold/predicciones/`. Hay además tres carpetas de apoyo: `lambda_layers/` (la capa con scikit-learn), `scripts/` (los scripts de los jobs de Glue) y `athena-results/` (los resultados de las consultas).
-- **Tres jobs de Glue (PySpark):** `lluvia_estacion_hora` (los 1.697 archivos del SIATA a lluvia por estación y hora), `accidentes_silver` (accidentes limpios) y `grilla_con_lluvia` (la grilla comuna × hora con lluvia). Son los mismos pasos de `01_datos/`, en Spark.
+- **Tres jobs de Glue (PySpark):** `lluvia_estacion_hora` (los 1.697 archivos del SIATA a lluvia por estación y hora), `accidentes_silver` (accidentes limpios) y `grilla_con_lluvia` (la grilla comuna × hora con lluvia). Son los mismos pasos de `01_preparacion_datos/`, en Spark.
 - **Step Functions** encadena los tres jobs: los dos primeros corren en paralelo y, cuando terminan, corre el tercero. Una ejecución completa tarda unos 6 minutos y reconstruye `silver` y `gold` desde `raw/`.
 - **Athena** consulta todo con SQL (tablas `bronze_*`, `silver_*`, `gold_grilla_parquet`, `gold_grilla_iceberg` y `gold_predicciones`). La tabla Iceberg guarda versiones: permite corregir un dato con `UPDATE` y consultar cómo era antes.
 - **Lambda + API Gateway** publican el modelo: `POST /predecir` (probabilidad para una comuna, fecha, hora y lluvia) y `GET /salud` (versión, umbral y métricas), con clave en el encabezado `x-api-key`.
@@ -594,7 +601,7 @@ python 02_modelo/evaluacion_modelo/03_curvas_aprendizaje.py       --grilla data/
 | `fuentes/` | La tipografía de los gráficos (TeX Gyre Heros Condensed, licencia GUST) |
 | `.streamlit/` | `config.toml` (colores), `secrets.toml` (dirección y clave de la API) y `secrets.toml.ejemplo` (la plantilla) |
 | `requirements.txt` | Las librerías que necesita |
-| `README.md` | El guion de la presentación y los detalles de cálculo del tablero |
+| `README.md` | Cómo ejecutar el tablero, qué hay en cada pestaña y los detalles de cálculo |
 
 **Qué responde cada pestaña**
 
@@ -611,7 +618,7 @@ python 02_modelo/evaluacion_modelo/03_curvas_aprendizaje.py       --grilla data/
 - **Accidente** = un `Radicado` distinto (un incidente con al menos una víctima). **Víctima** = una fila de la base (persona herida o muerta).
 - **Muertos por 1.000 víctimas** = muertos / víctimas × 1.000; solo se muestra si el grupo tiene al menos 100 víctimas y 5 muertos.
 - **Accidente de noche** = ocurre entre las 10 p. m. y las 6 a. m. (de la hora 22 a la 5). El **margen de error** de las proporciones es el intervalo de Wilson al 95 %. En el gráfico de noche por comuna se pinta de ámbar una comuna solo si es una de las tres de mayor porcentaje (una sola si se eligieron menos de seis comunas), tiene al menos 1.000 accidentes y el límite inferior de su margen de error queda por encima del promedio de la ciudad; el margen no se dibuja, pero decide el color. Las comunas con menos de 1.000 accidentes se rotulan "pocos casos" en vez de dibujarse. En Quiénes y Cómo ocurren, azul = los muertos por 1.000 víctimas del grupo superan el promedio.
-- **Los gráficos son imágenes** (matplotlib): no muestran información al pasar el cursor; la interactividad está en los filtros y selectores. Los colores están pensados para daltonismo y contraste sobre fondo blanco.
+- **Los gráficos son imágenes** (matplotlib): no muestran información al pasar el cursor; la interactividad está en los filtros y selectores.
 
 **Cómo funciona el Simulador.** Con un solo llamado a la API trae los tres escenarios para la misma comuna, día y hora: **sin lluvia**, **ligera** (0,5 mm en la hora, 1 mm en 3 h, 1,5 mm en 6 h y 3 mm en 24 h) y **fuerte** (8, 15, 20 y 30 mm), más una opción personalizada. Avisa si la fecha elegida es una que el modelo vio al entrenar (hasta 2018) o posterior a junio de 2021. Los escenarios son ilustrativos: muestran una asociación observada, no una causa.
 
@@ -658,16 +665,16 @@ Los comandos se escriben desde la raíz del repositorio. Los resultados de `02_m
 
 ```
 # 1. Datos de accidentes (MEData ya está en data/raw/accidentes)
-python 01_datos/preparar_accidentes.py --entrada data/raw/accidentes/Mede_Victimas_inci.csv --salida 01_datos/salidas_accidentes
+python 01_preparacion_datos/preparar_accidentes.py --entrada data/raw/accidentes/Mede_Victimas_inci.csv --salida 01_preparacion_datos/salidas_accidentes
 
 # 2. Lluvia del SIATA (primero --dry-run para ver cuánto pesa)
-python 01_datos/descargar_siata.py --estaciones 01_datos/estaciones_a_descargar.csv --prioridad 1
-python 01_datos/auditoria_siata.py --raw data/raw/siata --salida data/procesado
-python 01_datos/mapa_comuna_estacion.py --estaciones 01_datos/estaciones_a_descargar.csv --incidentes 01_datos/salidas_accidentes/incidentes_limpio.csv.gz --salida 01_datos/comuna_estaciones.csv
-python 01_datos/lluvia_horaria.py --raw data/raw/siata --mapa 01_datos/comuna_estaciones.csv --grilla 01_datos/salidas_accidentes/grilla_comuna_hora.csv.gz --salida data/procesado
+python 01_preparacion_datos/descargar_siata.py --estaciones 01_preparacion_datos/estaciones_a_descargar.csv --prioridad 1
+python 01_preparacion_datos/auditoria_siata.py --raw data/raw/siata --salida data/procesado
+python 01_preparacion_datos/mapa_comuna_estacion.py --estaciones 01_preparacion_datos/estaciones_a_descargar.csv --incidentes 01_preparacion_datos/salidas_accidentes/incidentes_limpio.csv.gz --salida 01_preparacion_datos/comuna_estaciones.csv
+python 01_preparacion_datos/lluvia_horaria.py --raw data/raw/siata --mapa 01_preparacion_datos/comuna_estaciones.csv --grilla 01_preparacion_datos/salidas_accidentes/grilla_comuna_hora.csv.gz --salida data/procesado
 
 # 3. Modelos
-python 02_modelo/modelo_base_sin_lluvia.py --grilla 01_datos/salidas_accidentes/grilla_comuna_hora.csv.gz --salida 02_modelo/resultados_base
+python 02_modelo/modelo_base_sin_lluvia.py --grilla 01_preparacion_datos/salidas_accidentes/grilla_comuna_hora.csv.gz --salida 02_modelo/resultados_base
 python 02_modelo/modelo_con_lluvia.py --grilla data/procesado/grilla_con_lluvia.csv.gz --salida 02_modelo/resultados_lluvia
 python 02_modelo/evaluacion_modelo/02_busqueda_hiperparametros.py --grilla data/procesado/grilla_con_lluvia.csv.gz --salida 02_modelo/evaluacion_modelo/resultados_hiperparametros
 #    (después los otros cuatro scripts de evaluacion_modelo; los comandos están en la sección 4.3)
@@ -699,20 +706,20 @@ La parte de AWS (Glue, Athena, Step Functions, API) se reproduce con [`03_aws/RE
 
 ---
 
-## 8. Frases clave para la sustentación
+## 8. Resultados principales
 
-Las frases que nos sirven para sustentar, con los números que verificamos en este repositorio. Las preguntas que probablemente nos hagan, con su respuesta, están en [`02_modelo/evaluacion_modelo/LEEME.md`](02_modelo/evaluacion_modelo/LEEME.md) (sección 5, "Preguntas probables en la sustentación"), y cada paso de AWS (qué, por qué, cómo y resultado) está en [`03_aws/README.md`](03_aws/README.md).
+Los resultados del trabajo, con los números que verificamos en este repositorio. El detalle del modelo con lluvia está en [`02_modelo/evaluacion_modelo/README.md`](02_modelo/evaluacion_modelo/README.md), y cada paso de AWS (qué, por qué, cómo y resultado) está en [`03_aws/README.md`](03_aws/README.md).
 
-- "El problema es una clasificación binaria: dada una comuna y una hora, ¿hay al menos un accidente con víctimas?"
-- "Validamos en el tiempo: entrenamos con 2014 a 2018 y probamos en 2019, sin mezclar años; 2020 y enero a junio de 2021 son pruebas de robustez."
-- "Usamos PR-AUC porque solo cerca del 12,5 % de las comuna-hora tiene accidente; la exactitud no sirve con una clase tan rara."
-- "El calendario ya predice casi todo: una tabla histórica simple (PR-AUC 0,3145) casi empata con los modelos más complejos (0,316)."
-- "Agregar la lluvia mejora el PR-AUC entre +0,002 y +0,006 en 2019 y esa mejora se distingue de cero, pero es pequeña. Ayuda más a calibrar las probabilidades que a ordenar el riesgo."
-- "Probamos tres reglas de calidad para los datos del SIATA y la conclusión no cambia."
-- "Afinamos los hiperparámetros con validación cruzada temporal y no cambió nada apreciable; las curvas de aprendizaje muestran que el modelo no sobreajusta y que más datos o más árboles no lo mueven."
-- "Si cada día se vigilara el 10 % de las comuna-hora, el modelo cubriría cerca del 29,5 % de las horas con accidente; la tabla histórica, 29,1 %, y el azar, 10 %. Los accidentes evitados son escenarios hipotéticos: no medimos ese efecto."
-- "Son asociaciones observadas, no causas, y los datos terminan en septiembre de 2021: no los extrapolamos a las condiciones de hoy."
-- "El procesamiento de los datos corre completo en AWS (Glue, Step Functions y Athena) y da exactamente los mismos totales que el computador; el modelo está publicado como API (Lambda y API Gateway) y el Simulador del tablero lo consulta. El entrenamiento y las predicciones los hicimos en el computador."
+- **Problema.** Es una clasificación binaria: dada una comuna y una hora, ¿hay al menos un accidente con víctimas?
+- **Validación.** Validamos en el tiempo: entrenamos con 2014 a 2018 y probamos en 2019, sin mezclar años; 2020 y enero a junio de 2021 son pruebas de robustez.
+- **Métrica.** Usamos PR-AUC porque solo cerca del 12,5 % de las comuna-hora tiene accidente; la exactitud no sirve con una clase tan rara.
+- **El calendario ya predice casi todo.** Una tabla histórica simple (PR-AUC 0,3145) casi empata con los modelos más complejos (0,316).
+- **Aporte de la lluvia.** Agregar la lluvia mejora el PR-AUC entre +0,002 y +0,006 en 2019 y esa mejora se distingue de cero, pero es pequeña. Ayuda más a calibrar las probabilidades que a ordenar el riesgo.
+- **Calidad de los datos del SIATA.** Probamos tres reglas de calidad y la conclusión no cambia.
+- **Hiperparámetros y sobreajuste.** Afinamos los hiperparámetros con validación cruzada temporal y no cambió nada apreciable; las curvas de aprendizaje muestran que el modelo no sobreajusta y que más datos o más árboles no lo mueven.
+- **Utilidad.** Si cada día se vigilara el 10 % de las comuna-hora, el modelo cubriría cerca del 29,5 % de las horas con accidente; la tabla histórica, 29,1 %, y el azar, 10 %. Los accidentes evitados son escenarios hipotéticos: no medimos ese efecto.
+- **Alcance.** Son asociaciones observadas, no causas, y los datos terminan en septiembre de 2021: no los extrapolamos a las condiciones de hoy.
+- **AWS.** El procesamiento de los datos corre completo en AWS (Glue, Step Functions y Athena) y da exactamente los mismos totales que el computador; el modelo está publicado como API (Lambda y API Gateway) y el Simulador del tablero lo consulta. El entrenamiento y las predicciones los hicimos en el computador.
 
 ---
 

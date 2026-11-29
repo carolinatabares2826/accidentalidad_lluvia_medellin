@@ -1,7 +1,7 @@
 """
 Job de AWS Glue (PySpark): plata de accidentes, construida desde el bronce (el CSV original de MEData en raw/).
 
-Mismos pasos que 01_datos/preparar_accidentes.py (funcion limpiar):
+Mismos pasos que 01_preparacion_datos/preparar_accidentes.py (funcion limpiar):
   1. se descartan las filas vacias y las sin fecha u hora validas;
   2. latitud y longitud: coma decimal a punto; se corrigen las invertidas (lat < -70 y lon > 0); las que caen fuera de
      Medellin (lat 6.0 a 6.5, lon -75.8 a -75.3) quedan vacias;

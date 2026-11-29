@@ -9,8 +9,8 @@ Regla (consistente en todo 2014-2021):
   - En el paso de lluvia por hora, la lluvia de una comuna es la de su primera estacion con dato valido
     en esa hora; si falta, se pasa a la siguiente.
 Uso:
-  python 01_datos/mapa_comuna_estacion.py --estaciones 01_datos/estaciones_a_descargar.csv \
-     --incidentes 01_datos/salidas_accidentes/incidentes_limpio.csv.gz --salida 01_datos/comuna_estaciones.csv
+  python 01_preparacion_datos/mapa_comuna_estacion.py --estaciones 01_preparacion_datos/estaciones_a_descargar.csv \
+     --incidentes 01_preparacion_datos/salidas_accidentes/incidentes_limpio.csv.gz --salida 01_preparacion_datos/comuna_estaciones.csv
 Requiere: pandas, numpy.
 """
 import argparse

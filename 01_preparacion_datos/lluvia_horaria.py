@@ -37,8 +37,8 @@ Que hace
   4. Une todo a la grilla (grilla_con_lluvia.csv.gz) y escribe reporte_lluvia.txt para revisar la calidad.
 
 Uso:
-  python 01_datos/lluvia_horaria.py --raw data/raw/siata --mapa 01_datos/comuna_estaciones.csv \
-      --grilla 01_datos/salidas_accidentes/grilla_comuna_hora.csv.gz --salida data/procesado
+  python 01_preparacion_datos/lluvia_horaria.py --raw data/raw/siata --mapa 01_preparacion_datos/comuna_estaciones.csv \
+      --grilla 01_preparacion_datos/salidas_accidentes/grilla_comuna_hora.csv.gz --salida data/procesado
 Para comparar reglas de calidad use otra carpeta de salida, p. ej.:  --calidad-modo todas --salida data/comparacion_calidad/regla_A_todos
 (el cache por estacion guarda la regla con la que se hizo; si no coincide con la pedida, se recalcula)
 Requiere: pandas, numpy.

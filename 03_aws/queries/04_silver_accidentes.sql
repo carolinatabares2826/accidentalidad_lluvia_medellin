@@ -1,5 +1,5 @@
 -- Plata (silver) de accidentes: verificacion de lo que dejo el job de Glue accidentes_silver (PySpark), que construye la
--- tabla DESDE EL BRONCE (el CSV original en raw/accidentes/) con los pasos de 01_datos/preparar_accidentes.py.
+-- tabla DESDE EL BRONCE (el CSV original en raw/accidentes/) con los pasos de 01_preparacion_datos/preparar_accidentes.py.
 -- El CSV limpio que se subio a silver_staging/ es solo REFERENCIA para comprobar que AWS da lo mismo que el computador.
 -- En Athena elija el workgroup proyecto-lluvia y la base de datos proyecto_lluvia. Una sentencia a la vez.
 -- Este SQL NO se ha ejecutado todavia con los datos reales: si una sentencia falla, pegar el error completo.

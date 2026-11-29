@@ -1,7 +1,7 @@
 """
 Job de AWS Glue (PySpark) 2: grilla comuna x hora CON lluvia (capa oro).
 
-Es la misma logica de los pasos 2 a 4 de 01_datos/lluvia_horaria.py:
+Es la misma logica de los pasos 2 a 4 de 01_preparacion_datos/lluvia_horaria.py:
   2. lluvia de cada comuna = la de la primera estacion de su lista (comuna_estaciones.csv, por 'rank') que tenga
      dato valido en esa hora; se guarda cual estacion se uso;
   3. variables por comuna y hora:
@@ -12,7 +12,7 @@ Es la misma logica de los pasos 2 a 4 de 01_datos/lluvia_horaria.py:
      una hora sin dato cuenta como seca para horas_secas;
   4. la grilla comuna x hora (accidentes y calendario) se CONSTRUYE aqui desde la plata de accidentes: una fila por
      comuna y hora entre 2014-01-01 y 2021-09-30, n_accidentes, y = 1 si hubo alguno, dia de la semana, mes, hora y festivo
-     (festivos de Colombia, Ley Emiliani, calculados como en 01_datos/preparar_accidentes.py).
+     (festivos de Colombia, Ley Emiliani, calculados como en 01_preparacion_datos/preparar_accidentes.py).
 
 Entradas (todas en el bucket privado):
   silver/lluvia_estacion_hora/                         salida del job lluvia_estacion_hora (Parquet)

@@ -1,7 +1,7 @@
 # Evaluación del modelo con lluvia (`02_modelo/evaluacion_modelo/`)
 
 Esta carpeta evalúa a fondo el modelo con lluvia, **sin modificar** los scripts que ya existían
-(`modelo_base_sin_lluvia.py`, `modelo_con_lluvia.py`) ni `01_datos/salidas_accidentes`. Todo usa el mismo protocolo del proyecto.
+(`modelo_base_sin_lluvia.py`, `modelo_con_lluvia.py`) ni `01_preparacion_datos/salidas_accidentes`. Todo usa el mismo protocolo del proyecto.
 
 - Problema: dado una comuna y una hora, estimar la probabilidad de que haya al menos un accidente con víctimas (clasificación binaria).
 - Unidades: 18 (comunas 1 a 16 y los códigos 60 y 80). Datos: MEData 2014 a septiembre de 2021 y lluvia SIATA con la regla de calidad C.
@@ -24,7 +24,7 @@ y una parte de ese tiempo corrió con otros procesos al tiempo. Si dos scripts d
 
 ## 2. Cómo correrlo
 
-Desde la raíz del proyecto, con `data/procesado/grilla_con_lluvia.csv.gz` ya generada por `01_datos/lluvia_horaria.py` (regla C).
+Desde la raíz del proyecto, con `data/procesado/grilla_con_lluvia.csv.gz` ya generada por `01_preparacion_datos/lluvia_horaria.py` (regla C).
 Se necesita pandas, numpy, scikit-learn y matplotlib. **Corra primero el 02**: deja `mejores_hiperparametros.json`, que leen los demás.
 Sin ese archivo, los demás scripts avisan y usan los hiperparámetros originales del proyecto.
 
@@ -82,7 +82,7 @@ computador del equipo, salvo la comparación de 500 árboles (2,599), que sale d
 más la lista de riesgo de un día. Cada caso trae su explicación (cuánto sube o baja cada grupo de variables frente a una hora típica). El caso D es el extremo: en las horas con lluvia, la lluvia
 cambia las probabilidades en una mediana de ×1,15 (el 90 % entre ×0,99 y ×1,34).
 
-## 4. Límites que hay que decir en voz alta
+## 4. Límites del análisis
 
 - Son asociaciones, no causas. La lluvia ayuda poco a anticipar y no demostramos que "cause" accidentes.
 - La tabla histórica (comuna, hora y tipo de día) logra casi lo mismo que el modelo. El valor del modelo está en medir el efecto de la lluvia y en dar un orden reproducible.
@@ -92,11 +92,11 @@ cambia las probabilidades en una mediana de ×1,15 (el 90 % entre ×0,99 y ×1,3
 - Dos archivos de resultados (`resultados_casos/casos_concretos.csv` y `resultados_casos/lista_de_riesgo_del_dia.csv`) traen unos pocos valores de lluvia derivados de SIATA
   (4 y 10 filas). El repositorio es privado; si alguna vez se hiciera público, habría que revisar las condiciones de uso del SIATA o quitar la columna de lluvia.
 
-## 5. Preguntas probables en la sustentación
+## 5. Lectura de los resultados
 
-- **¿Por qué la búsqueda de hiperparámetros no mejoró el modelo?** Porque la configuración original ya estaba en la meseta: las 15 configuraciones quedan a menos de 0,002 entre sí, y el PR-AUC cambia ±0,017 entre años.
-- **¿Hay sobreajuste?** Con todos los datos, no: entrenamiento 2,64 y validación 2,62 veces el azar. Sí aparece si se usa muy poco dato (5 %) o más de unos 100 árboles. Lo mostramos con las curvas.
-- **¿Es sesgo o varianza?** Con todos los datos, el límite es el sesgo (información): la logística plana desde 25 % de los datos lo muestra. Es lo esperable cuando solo hay calendario y lluvia.
-- **¿Dónde falla?** En comunas de baja frecuencia con un umbral único, en madrugada y domingos, y subestima 2019 en conjunto (0,117 contra 0,125).
-- **¿Cuánto vale?** Triplica al azar (29,5 % contra 10,0 % de cobertura con el 10 % de horas), pero casi no supera a la tabla histórica (29,1 %).
-- **¿La lluvia aporta?** Un poco en 2019 (+0,002 a +0,006 de PR-AUC, con intervalo que excluye 0), sobre todo calibrando las horas lluviosas; en 2020 y 2021 no.
+- **Hiperparámetros.** La búsqueda no mejoró el modelo porque la configuración original ya estaba en la meseta: las 15 configuraciones quedan a menos de 0,002 entre sí, y el PR-AUC cambia ±0,017 entre años.
+- **Sobreajuste.** Con todos los datos no hay: entrenamiento 2,64 y validación 2,62 veces el azar. Sí aparece si se usa muy poco dato (5 %) o más de unos 100 árboles; las curvas de aprendizaje lo muestran.
+- **Sesgo o varianza.** Con todos los datos, el límite es el sesgo (información): la logística plana desde 25 % de los datos lo muestra. Es lo esperable cuando solo hay calendario y lluvia.
+- **Dónde falla.** En comunas de baja frecuencia con un umbral único, en madrugada y domingos, y subestima 2019 en conjunto (0,117 contra 0,125).
+- **Cuánto vale.** Triplica al azar (29,5 % contra 10,0 % de cobertura con el 10 % de horas), pero casi no supera a la tabla histórica (29,1 %).
+- **Aporte de la lluvia.** Un poco en 2019 (+0,002 a +0,006 de PR-AUC, con intervalo que excluye 0), sobre todo calibrando las horas lluviosas; en 2020 y 2021 no.

@@ -10,7 +10,7 @@ Diseno (igual al del modelo base, para que la comparacion sea justa):
   - se quitan de TODOS los modelos las horas-comuna sin dato de lluvia, asi se comparan sobre las mismas filas
     (con la regla de calidad A: 1,1 % de las filas; con la regla C: 3,8 %, porque la lluvia de 24 horas necesita 24 horas completas
     y un hueco de una hora tambien anula las ventanas de 3, 6 y 24 horas que lo incluyen);
-  - la regla de calidad de la lluvia (A, B o C) se fija al generar la grilla (01_datos/lluvia_horaria.py --calidad-modo);
+  - la regla de calidad de la lluvia (A, B o C) se fija al generar la grilla (01_preparacion_datos/lluvia_horaria.py --calidad-modo);
     este script no la cambia: usa la que traiga la grilla que se le pase;
   - modelos: base (calendario) vs calendario + lluvia, con regresion logistica y con gradient boosting;
   - variables de lluvia: log(1+mm) de la hora, de 3, 6 y 24 horas, horas secas previas, indicador de lluvia, y

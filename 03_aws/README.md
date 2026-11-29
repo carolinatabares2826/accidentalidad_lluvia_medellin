@@ -14,8 +14,8 @@ El proyecto estudia si la lluvia se asocia con más accidentes viales en Medell�
 
 | Fuente | Contenido | Volumen |
 |---|---|---|
-| Accidentes (MEData, Alcaldía de Medellín) | Víctimas de incidentes viales, enero de 2014 a septiembre de 2021 | 1 CSV; 235,843 víctimas |
-| Lluvia (SIATA) | Lecturas de pluviómetros cada pocos minutos, 20 estaciones | 1,697 CSV; 2,289,256,810 bytes (2.3 GB); 69,399,485 lecturas |
+| Accidentes (MEData, Alcaldía de Medellín) | Víctimas de incidentes viales, enero de 2014 a septiembre de 2021 | 1 CSV; 235.843 víctimas |
+| Lluvia (SIATA) | Lecturas de pluviómetros cada pocos minutos, 20 estaciones | 1.697 CSV; 2.289.256.810 bytes (2,3 GB); 69.399.485 lecturas |
 
 El pipeline toma los CSV originales, los limpia y los une con Spark, deja una tabla comuna x hora lista para modelar, guarda el modelo entrenado, lo publica en una API,
 guarda sus predicciones en una tabla que se consulta con SQL y las muestra en un tablero.
@@ -79,7 +79,7 @@ s3://proyecto-integrador-accidentes/
 ## 4. Antes de empezar
 
 - Una cuenta de AWS y la región **us-east-1 (N. Virginia)**.
-- Los datos originales descargados: los CSV del SIATA, `Mede_Victimas_inci.csv` de MEData y el archivo `01_datos/comuna_estaciones.csv` (estaciones de cada comuna) de este repositorio.
+- Los datos originales descargados: los CSV del SIATA, `Mede_Victimas_inci.csv` de MEData y el archivo `01_preparacion_datos/comuna_estaciones.csv` (estaciones de cada comuna) de este repositorio.
 - En el computador: Python 3.11 con `pandas`, `numpy`, `scikit-learn`, `joblib` y `pyarrow`, y los archivos de `data/procesado/` que genera el proyecto.
 - Nombres que usa esta guía: bucket `proyecto-integrador-accidentes`, base de datos `proyecto_lluvia`, workgroup de Athena `proyecto-lluvia`, rol de Glue `rol-glue-proyecto-lluvia`.
 
@@ -112,7 +112,7 @@ s3://proyecto-integrador-accidentes/
 
 - **Qué:** los datos del SIATA y de MEData, sin modificar, más el archivo con las estaciones de cada comuna.
 - **Por qué:** `raw/` es la fuente de verdad: todo lo demás se puede reconstruir desde aquí. El archivo de referencia dice qué estaciones de lluvia corresponden a cada comuna (la primera de la lista es la principal); reconstruirlo exigiría datos geográficos que no están en el proyecto.
-- **Cómo:** consola de S3 → carpeta `raw/` → Upload → Add folder `siata`, y `Mede_Victimas_inci.csv` en `raw/accidentes/`. El archivo `01_datos/comuna_estaciones.csv` va en `reference/comuna_estaciones/`.
+- **Cómo:** consola de S3 → carpeta `raw/` → Upload → Add folder `siata`, y `Mede_Victimas_inci.csv` en `raw/accidentes/`. El archivo `01_preparacion_datos/comuna_estaciones.csv` va en `reference/comuna_estaciones/`.
 - **Verificación (CloudShell):**
   ```bash
   aws s3 ls s3://proyecto-integrador-accidentes/raw/siata/ --recursive --summarize | tail -2
@@ -126,16 +126,16 @@ s3://proyecto-integrador-accidentes/
 - **Qué:** una tabla de Athena sobre `raw/siata/`, con todas las columnas como texto. No copia ni mueve nada.
 - **Por qué:** permite ver los datos exactamente como llegaron y contarlos con SQL antes de transformarlos. Todo como texto para que ninguna fila se rechace al entrar.
 - **Cómo:** ejecutar, una sentencia a la vez, [`queries/01_bronze_siata.sql`](queries/01_bronze_siata.sql).
-- **Resultado:** 69,399,485 lecturas, 1,697 archivos y 20 estaciones, que coinciden con los archivos subidos.
+- **Resultado:** 69.399.485 lecturas, 1.697 archivos y 20 estaciones, que coinciden con los archivos subidos.
 
 ![Bronze del SIATA](docs/capturas/04_bronze_siata.png)
 
 ### Paso 5: tabla bronze de accidentes
 
 - **Qué:** una tabla de Athena sobre `raw/accidentes/`, con las 19 columnas del CSV original como texto.
-- **Por qué:** igual que el paso anterior: ver el archivo tal como llegó. Aquí se descubre que `Mede_Victimas_inci.csv` tiene 1,048,317 filas pero solo 235,843 traen datos; las otras 812,474 están completamente vacías (relleno de la exportación a Excel). El bronce las conserva y la limpieza las quita después.
+- **Por qué:** igual que el paso anterior: ver el archivo tal como llegó. Aquí se descubre que `Mede_Victimas_inci.csv` tiene 1.048.317 filas pero solo 235.843 traen datos; las otras 812.474 están completamente vacías (relleno de la exportación a Excel). El bronce las conserva y la limpieza las quita después.
 - **Cómo:** ejecutar, una sentencia a la vez, [`queries/02_bronze_accidentes.sql`](queries/02_bronze_accidentes.sql).
-- **Resultado:** 1,048,317 filas en total y 235,843 con año: 2014: 31,411; 2015: 32,622; 2016: 33,791; 2017: 31,658; 2018: 29,082; 2019: 31,875; 2020: 23,676; 2021: 21,727. Una fila de 2019 (una dirección hecha solo de comillas y barras) la lee corrida el lector de CSV de Athena y queda en una fila aparte sin año; por eso 2019 muestra 31,875 y no 31,876. El paso siguiente (Spark) la lee bien.
+- **Resultado:** 1.048.317 filas en total y 235.843 con año: 2014: 31.411; 2015: 32.622; 2016: 33.791; 2017: 31.658; 2018: 29.082; 2019: 31.875; 2020: 23.676; 2021: 21.727. Una fila de 2019 (una dirección hecha solo de comillas y barras) la lee corrida el lector de CSV de Athena y queda en una fila aparte sin año; por eso 2019 muestra 31.875 y no 31.876. El paso siguiente (Spark) la lee bien.
 
 ### Paso 6: rol de IAM para Glue
 
@@ -166,20 +166,20 @@ Los tres jobs se crean igual; solo cambia el script:
 
 ### Paso 7: job 1, lluvia de minuto a hora por estación
 
-- **Qué:** convierte las 69 millones de lecturas por minuto en una fila por estación y hora, aplicando la regla de calidad C que eligió el equipo (la misma de `01_datos/lluvia_horaria.py`).
-- **Por qué:** es el paso que de verdad necesita procesamiento distribuido: Spark lee los 1,697 archivos en paralelo. Reduce el volumen de 69 millones de filas a 1.2 millones.
+- **Qué:** convierte las 69 millones de lecturas por minuto en una fila por estación y hora, aplicando la regla de calidad C que eligió el equipo (la misma de `01_preparacion_datos/lluvia_horaria.py`).
+- **Por qué:** es el paso que de verdad necesita procesamiento distribuido: Spark lee los 1.697 archivos en paralelo. Reduce el volumen de 69 millones de filas a 1,2 millones.
 - **Cómo:** job `lluvia_estacion_hora` con el script [`glue/lluvia_estacion_hora.py`](glue/lluvia_estacion_hora.py). Lee `raw/siata/` y escribe Parquet particionado por año en `silver/lluvia_estacion_hora/`. Después se crea la tabla de Athena y se verifica con [`queries/03_silver_lluvia_estacion_hora.sql`](queries/03_silver_lluvia_estacion_hora.sql).
-- **Resultado:** terminó en *Succeeded* en 3 min 19 s con 5 DPU (0.276 DPU-horas). Totales idénticos a los del computador: 1,172,697 filas, 20 estaciones, 1,106,723 filas con dato de lluvia y 222,824.04 mm.
+- **Resultado:** terminó en *Succeeded* en 3 min 19 s con 5 DPU (0,276 DPU-horas). Totales idénticos a los del computador: 1.172.697 filas, 20 estaciones, 1.106.723 filas con dato de lluvia y 222.824,04 mm.
 
 ![Ejecución del job 1](docs/capturas/07_glue_run.png)
 ![Verificación en Athena](docs/capturas/08_silver_verificacion.png)
 
 ### Paso 8: job 2, accidentes limpios
 
-- **Qué:** una tabla de accidentes limpios, una fila por accidente, con tipos de dato y particionada por año. Lee el CSV original y repite los pasos de `01_datos/preparar_accidentes.py`: quita las filas vacías y las que no tienen fecha u hora válidas, corrige las coordenadas invertidas y anula las que caen fuera de Medellín, separa el código y el nombre de la comuna, y junta las víctimas de un mismo accidente (mismo radicado). Para cada accidente toma, columna por columna, el primer valor no vacío entre sus víctimas.
+- **Qué:** una tabla de accidentes limpios, una fila por accidente, con tipos de dato y particionada por año. Lee el CSV original y repite los pasos de `01_preparacion_datos/preparar_accidentes.py`: quita las filas vacías y las que no tienen fecha u hora válidas, corrige las coordenadas invertidas y anula las que caen fuera de Medellín, separa el código y el nombre de la comuna, y junta las víctimas de un mismo accidente (mismo radicado). Para cada accidente toma, columna por columna, el primer valor no vacío entre sus víctimas.
 - **Por qué un job de Glue:** todo el procesamiento queda en jobs de Spark que Step Functions puede encadenar, y Athena queda solo para consultar y verificar. Además, Spark lee el CSV con la regla estándar de comillas dobles, así que no tiene el problema de lectura del Paso 5.
 - **Cómo:** job `accidentes_silver` con el script [`glue/accidentes_silver.py`](glue/accidentes_silver.py). Lee `raw/accidentes/` y escribe `silver/incidentes/` particionado por año. La tabla de Athena y la verificación están en [`queries/04_silver_accidentes.sql`](queries/04_silver_accidentes.sql).
-- **Resultado:** *Succeeded* en 1 min 47 s con 5 DPU (0.149 DPU-horas). Totales idénticos a los del computador, accidente por accidente: 189,101 accidentes, 235,833 víctimas, 1,939 muertos y 171,767 accidentes con comuna. Conciliación con el bronce: de las 235,843 filas con datos, 5 se descartan por no tener fecha u hora válidas y 5 por no tener número de radicado. Por año: 25,926; 26,145; 26,858; 25,262; 23,196; 25,283; 18,988; 17,443 (2014 a 2021).
+- **Resultado:** *Succeeded* en 1 min 47 s con 5 DPU (0,149 DPU-horas). Totales idénticos a los del computador, accidente por accidente: 189.101 accidentes, 235.833 víctimas, 1.939 muertos y 171.767 accidentes con comuna. Conciliación con el bronce: de las 235.843 filas con datos, 5 se descartan por no tener fecha u hora válidas y 5 por no tener número de radicado. Por año: 25.926; 26.145; 26.858; 25.262; 23.196; 25.283; 18.988; 17.443 (2014 a 2021).
 
 ![Ejecución del job 2](docs/capturas/09_glue_accidentes.png)
 
@@ -188,7 +188,7 @@ Los tres jobs se crean igual; solo cambia el script:
 - **Qué:** construye la grilla con una fila por comuna y hora entre 2014-01-01 y 2021-09-30, con el número de accidentes, la variable `y` (1 si hubo al menos un accidente con víctimas), el calendario y los festivos de Colombia. A cada fila le une la lluvia de la comuna: la de la primera estación de su lista que tenga dato, los acumulados de 3, 6 y 24 horas y las horas secas. Es la tabla que usa el modelo.
 - **Por qué:** junta las dos fuentes en una sola tabla donde cada fila es lo que el modelo necesita: qué pasó en una comuna y una hora, y cuánto llovió.
 - **Cómo:** job `grilla_con_lluvia` con el script [`glue/grilla_con_lluvia.py`](glue/grilla_con_lluvia.py). Lee `silver/lluvia_estacion_hora/`, `silver/incidentes/` y `reference/comuna_estaciones/`, y escribe `gold/grilla_con_lluvia/` particionado por año. Los festivos se calculan en el propio script (los mismos 142 días de 2014 a 2021 que calcula `preparar_accidentes.py`).
-- **Resultado:** *Succeeded* en 1 min 53 s con 5 DPU (0.157 DPU-horas). Idéntico al computador: 1,426,320 filas, 21 comunas, suma de `y` 148,241, 1,416,848 filas con dato de lluvia, 281,208.1 mm de lluvia y 42,480,473 horas secas en total. La suma de `y` por año también coincide: 2014: 20,270; 2015: 20,461; 2016: 21,057; 2017: 19,841; 2018: 18,315; 2019: 19,980; 2020: 15,738; 2021: 12,579.
+- **Resultado:** *Succeeded* en 1 min 53 s con 5 DPU (0,157 DPU-horas). Idéntico al computador: 1.426.320 filas, 21 comunas, suma de `y` 148.241, 1.416.848 filas con dato de lluvia, 281.208,1 mm de lluvia y 42.480.473 horas secas en total. La suma de `y` por año también coincide: 2014: 20.270; 2015: 20.461; 2016: 21.057; 2017: 19.841; 2018: 18.315; 2019: 19.980; 2020: 15.738; 2021: 12.579.
 
 ### Paso 10: tablas de oro (Parquet e Iceberg)
 
@@ -208,14 +208,14 @@ Los tres jobs se crean igual; solo cambia el script:
 
 ### Paso 12: guardar el modelo versionado en S3
 
-- **Qué:** el modelo final del proyecto (gradient boosting con lluvia: 100 iteraciones, 31 hojas, tasa de aprendizaje 0.08, los hiperparámetros que eligió la búsqueda con validación cruzada temporal), entrenado con 2014 a 2018 y probado en 2019, guardado como la versión `v1` junto con su ficha.
+- **Qué:** el modelo final del proyecto (gradient boosting con lluvia: 100 iteraciones, 31 hojas, tasa de aprendizaje 0,08, los hiperparámetros que eligió la búsqueda con validación cruzada temporal), entrenado con 2014 a 2018 y probado en 2019, guardado como la versión `v1` junto con su ficha.
 - **Por qué:** un modelo guardado con versión se puede publicar, comparar y reemplazar sin perder el anterior: una versión nueva va en `v2/` y `v1/` queda intacta. El archivo guarda solo el estimador y el orden de sus 12 columnas, sin pandas, para que quepa en una función Lambda.
 - **Cómo:** en el computador, desde la carpeta del proyecto:
   ```
   python 02_modelo/guardar_modelo_lluvia.py --grilla data/procesado/grilla_con_lluvia.csv.gz --version v1
   ```
   El script ([`02_modelo/guardar_modelo_lluvia.py`](../02_modelo/guardar_modelo_lluvia.py)) deja en `02_modelo/modelo_lluvia/` tres archivos: `modelo_gb_lluvia_v1.joblib`, `ficha_modelo_v1.json` (versión, umbral, métricas, librerías) y `ejemplos_prueba_v1.json` (cinco horas reales de 2019 con la probabilidad esperada). Se suben por la consola a `s3://proyecto-integrador-accidentes/models/gb_lluvia/v1/`.
-- **Resultado:** modelo de 168 KB, guardado con Python 3.11.3, scikit-learn 1.8.0, numpy 2.3.5 y joblib 1.5.3. PR-AUC 0.3215 en 2019 (0.2365 en 2020 y 0.2523 en enero a junio de 2021) y umbral de decisión 0.203. En 2019: 25,781 alertas, precisión 0.311 y recall 0.4168. El script comprueba que el estimador solo da las mismas probabilidades que el pipeline completo.
+- **Resultado:** modelo de 168 KB, guardado con Python 3.11.3, scikit-learn 1.8.0, numpy 2.3.5 y joblib 1.5.3. PR-AUC 0,3215 en 2019 (0,2365 en 2020 y 0,2523 en enero a junio de 2021) y umbral de decisión 0,203. En 2019: 25.781 alertas, precisión 0,311 y recall 0,4168. El script comprueba que el estimador solo da las mismas probabilidades que el pipeline completo.
 
 ### Paso 13: publicar el modelo en una API (Lambda + API Gateway)
 
@@ -223,10 +223,10 @@ Los tres jobs se crean igual; solo cambia el script:
 - **Por qué:** así el tablero, o cualquier otro programa, usa el modelo sin tener scikit-learn ni el archivo del modelo. Con Lambda se paga solo cuando alguien lo consulta, y cambiar de versión es cambiar una variable de entorno (`MODEL_KEY`).
 - **Cómo (consola y CloudShell):**
   1. **Capa de Lambda** `sklearn-1-8-0-py312` con scikit-learn 1.8.0, numpy 2.3.5, scipy 1.18.1 y joblib 1.5.3. Se construye en CloudShell con `pip install --target` usando las versiones para Linux x86_64 y Python 3.12 (`--platform manylinux_2_28_x86_64 --platform manylinux2014_x86_64 --python-version 3.12 --implementation cp --only-binary=:all:`): 169 MB descomprimida y 52 MB en zip (límite de Lambda: 250 MB descomprimida). Como el zip pasa de 50 MB, se sube a `lambda_layers/` en S3 y se publica con `aws lambda publish-layer-version`. Se usa Python 3.12 porque las versiones recientes de numpy y scipy no funcionan en el Linux del runtime de Python 3.11.
-  2. **Función** `api-modelo-accidentes`: Python 3.12, x86_64, 1,024 MB de memoria, timeout de 30 s, con la capa anterior y el código de [`api/lambda_function.py`](api/lambda_function.py). Permiso mínimo: una política en línea `leer-modelo-s3` con `s3:GetObject` solo sobre `models/*`. La variable de entorno `API_TOKEN` guarda la clave que debe llegar en el encabezado `x-api-key`; la clave no se guarda en el repositorio. La función valida la entrada (campos obligatorios, comuna conocida, lluvia no negativa) y calcula las variables igual que el entrenamiento.
+  2. **Función** `api-modelo-accidentes`: Python 3.12, x86_64, 1.024 MB de memoria, timeout de 30 s, con la capa anterior y el código de [`api/lambda_function.py`](api/lambda_function.py). Permiso mínimo: una política en línea `leer-modelo-s3` con `s3:GetObject` solo sobre `models/*`. La variable de entorno `API_TOKEN` guarda la clave que debe llegar en el encabezado `x-api-key`; la clave no se guarda en el repositorio. La función valida la entrada (campos obligatorios, comuna conocida, lluvia no negativa) y calcula las variables igual que el entrenamiento.
   3. **API** `api-accidentes`: API Gateway → HTTP API, integración con la función, rutas `POST /predecir` y `GET /salud`, etapa `$default` con despliegue automático.
   4. **Prueba funcional:** [`api/probar_api.py`](api/probar_api.py), que se ejecuta en CloudShell con las variables de entorno `API_URL` (dirección base de la API) y `API_TOKEN`.
-- **Resultado:** la prueba funcional pasó completa con la API real: `GET /salud` con clave responde 200 (modelo v1, umbral 0.2035); sin clave responde 401; las 5 probabilidades de la API coinciden con las del modelo local (por ejemplo, comuna 10 el 2019-02-20 a las 12:00: 0.442570 en los dos); una comuna inválida responde 400 con un mensaje claro. Tiempos: la primera llamada tarda unos 8.9 s (arranque en frío: carga scikit-learn y el modelo) y las siguientes unos 0.04 s. Ejemplo de uso: la misma comuna y hora dan 0.443 sin lluvia y 0.541 con lluvia fuerte (una asociación observada, no una causa).
+- **Resultado:** la prueba funcional pasó completa con la API real: `GET /salud` con clave responde 200 (modelo v1, umbral 0,2035); sin clave responde 401; las 5 probabilidades de la API coinciden con las del modelo local (por ejemplo, comuna 10 el 2019-02-20 a las 12:00: 0,442570 en los dos); una comuna inválida responde 400 con un mensaje claro. Tiempos: la primera llamada tarda unos 8,9 s (arranque en frío: carga scikit-learn y el modelo) y las siguientes unos 0,04 s. Ejemplo de uso: la misma comuna y hora dan 0,443 sin lluvia y 0,541 con lluvia fuerte (una asociación observada, no una causa).
 
 ![Prueba funcional de la API](docs/capturas/12_api_prueba.png)
 
@@ -238,16 +238,16 @@ Los tres jobs se crean igual; solo cambia el script:
   1. En el computador: `python 02_modelo/generar_predicciones_lluvia.py --grilla data/procesado/grilla_con_lluvia.csv.gz --version v1` ([`02_modelo/generar_predicciones_lluvia.py`](../02_modelo/generar_predicciones_lluvia.py)). Carga el modelo ya guardado (no reentrena), comprueba que las probabilidades de los 5 ejemplos de la API coinciden y que las alertas y los aciertos coinciden con la ficha del modelo, y escribe un Parquet por año en `data/procesado/predicciones_lluvia/version_modelo=v1/anio=<año>/`.
   2. Se sube la carpeta `version_modelo=v1/` por la consola a `s3://proyecto-integrador-accidentes/gold/predicciones/`.
   3. En Athena, [`queries/06_gold_predicciones.sql`](queries/06_gold_predicciones.sql), una sentencia a la vez: crear la tabla externa `gold_predicciones` (columnas `comuna_cod`, `fecha`, `hora`, `probabilidad`, `alerta`, `y_real`, `periodo`), registrar las particiones, verificar y consultar.
-- **Resultado:** 383,014 filas. Athena dio exactamente lo que calculó el computador (filas | alertas | y_real | aciertos | suma de probabilidad): 2019: 153,561 | 25,781 | 19,239 | 8,019 | 17,969.94; 2020: 153,302 | 25,856 | 15,062 | 6,066 | 17,978.26; 2021 (enero a junio): 76,151 | 13,259 | 7,906 | 3,313 | 9,081.64.
+- **Resultado:** 383.014 filas. Athena dio exactamente lo que calculó el computador (filas | alertas | y_real | aciertos | suma de probabilidad): 2019: 153.561 | 25.781 | 19.239 | 8.019 | 17.969,94; 2020: 153.302 | 25.856 | 15.062 | 6.066 | 17.978,26; 2021 (enero a junio): 76.151 | 13.259 | 7.906 | 3.313 | 9.081,64.
   Una consulta que une las predicciones con la lluvia de `gold_grilla_iceberg` (2019) muestra, según la lluvia de la hora, la probabilidad media del modelo y la tasa observada de horas con accidente:
 
   | Lluvia de la hora | Horas-comuna | Probabilidad media del modelo | Tasa observada |
   |---|---|---|---|
-  | Sin lluvia | 139,321 | 0.1173 | 0.1254 |
-  | 0.1 a 5 mm | 12,814 | 0.1130 | 0.1231 |
-  | 5 mm o más | 1,426 | 0.1270 | 0.1360 |
+  | Sin lluvia | 139.321 | 0,1173 | 0,1254 |
+  | 0,1 a 5 mm | 12.814 | 0,1130 | 0,1231 |
+  | 5 mm o más | 1.426 | 0,1270 | 0,1360 |
 
-  Los tres grupos suman 153,561, todas las filas de 2019. Lectura: la tasa observada es algo mayor con lluvia fuerte y el modelo sigue el mismo patrón, pero la diferencia es pequeña (el margen de error de la tasa del grupo de lluvia fuerte es de unos ±1.8 puntos y el 0.1254 de las horas secas cae dentro) y la tabla no separa por hora del día ni por comuna. Es una asociación observada, no una causa.
+  Los tres grupos suman 153.561, todas las filas de 2019. Lectura: la tasa observada es algo mayor con lluvia fuerte y el modelo sigue el mismo patrón, pero la diferencia es pequeña (el margen de error de la tasa del grupo de lluvia fuerte es de unos ±1,8 puntos y el 0,1254 de las horas secas cae dentro) y la tabla no separa por hora del día ni por comuna. Es una asociación observada, no una causa.
 
 ![Verificación de las predicciones en Athena](docs/capturas/13_predicciones_athena.png)
 ![Predicciones y lluvia en Athena](docs/capturas/14_predicciones_lluvia_athena.png)
@@ -268,24 +268,24 @@ Los tres jobs se crean igual; solo cambia el script:
 
 ## 6. Resultados verificados contra el computador
 
-Cada capa se comparó con lo que calculan los scripts de Python del proyecto (`01_datos/` y `02_modelo/`), que se conservan como referencia.
+Cada capa se comparó con lo que calculan los scripts de Python del proyecto (`01_preparacion_datos/` y `02_modelo/`), que se conservan como referencia.
 
 | Capa | Tabla o archivo | Totales (AWS = computador) |
 |---|---|---|
-| Lluvia por estación y hora | `silver_lluvia_estacion_hora` | 1,172,697 filas; 20 estaciones; 1,106,723 con dato de lluvia; 222,824.04 mm |
-| Accidentes limpios | `silver_incidentes` | 189,101 accidentes; 235,833 víctimas; 1,939 muertos; 171,767 con comuna |
-| Grilla comuna x hora | `gold_grilla_parquet` y `gold_grilla_iceberg` | 1,426,320 filas; 21 comunas; suma de `y` 148,241; 1,416,848 con dato de lluvia; 281,208.1 mm |
-| Predicciones | `gold_predicciones` | 383,014 filas; 2019: 25,781 alertas y 8,019 aciertos |
+| Lluvia por estación y hora | `silver_lluvia_estacion_hora` | 1.172.697 filas; 20 estaciones; 1.106.723 con dato de lluvia; 222.824,04 mm |
+| Accidentes limpios | `silver_incidentes` | 189.101 accidentes; 235.833 víctimas; 1.939 muertos; 171.767 con comuna |
+| Grilla comuna x hora | `gold_grilla_parquet` y `gold_grilla_iceberg` | 1.426.320 filas; 21 comunas; suma de `y` 148.241; 1.416.848 con dato de lluvia; 281.208,1 mm |
+| Predicciones | `gold_predicciones` | 383.014 filas; 2019: 25.781 alertas y 8.019 aciertos |
 
 ## 7. Tiempos y costo
 
 | Job | Duración | Capacidad | DPU-horas |
 |---|---|---|---|
-| `lluvia_estacion_hora` (69.4 millones de lecturas, 2.3 GB) | 3 min 19 s | 5 workers G.1X | 0.276 |
-| `accidentes_silver` | 1 min 47 s | 5 workers G.1X | 0.149 |
-| `grilla_con_lluvia` | 1 min 53 s | 5 workers G.1X | 0.157 |
+| `lluvia_estacion_hora` (69,4 millones de lecturas, 2,3 GB) | 3 min 19 s | 5 workers G.1X | 0,276 |
+| `accidentes_silver` | 1 min 47 s | 5 workers G.1X | 0,149 |
+| `grilla_con_lluvia` | 1 min 53 s | 5 workers G.1X | 0,157 |
 
-Los dos primeros jobs corren en paralelo, y la ejecución completa de Step Functions tarda unos 6 minutos. A precio de lista, el job más pesado cuesta unos 0.12 dólares por ejecución; el costo real se ve en *Billing* (los datos aparecen con un día de retraso).
+Los dos primeros jobs corren en paralelo, y la ejecución completa de Step Functions tarda unos 6 minutos. A precio de lista, el job más pesado cuesta unos 0,12 dólares por ejecución; el costo real se ve en *Billing* (los datos aparecen con un día de retraso).
 
 ## 8. Cómo volver a correr el pipeline
 
@@ -295,7 +295,7 @@ Los dos primeros jobs corren en paralelo, y la ejecución completa de Step Funct
 
 ## 9. Cómo borrar todo al terminar
 
-Para no dejar recursos cobrando. **No se debe hacer antes de la sustentación del 30 de noviembre.** En este orden:
+Para no dejar recursos cobrando. En este orden:
 
 1. **API Gateway:** borrar la API `api-accidentes`.
 2. **Lambda:** borrar la función `api-modelo-accidentes` y las versiones de la capa `sklearn-1-8-0-py312`.
@@ -307,7 +307,7 @@ Para no dejar recursos cobrando. **No se debe hacer antes de la sustentación de
 8. **CloudWatch Logs:** borrar los grupos de registros de los jobs de Glue y de la función Lambda.
 9. **Billing:** al día siguiente, comprobar que no queden cargos.
 
-Estas instrucciones todavía no se han ejecutado: se ejecutan después de la sustentación.
+Estas instrucciones todavía no se han ejecutado.
 
 ## 10. Archivos de esta carpeta
 

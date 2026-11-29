@@ -4,7 +4,7 @@ Entrena el modelo de referencia SIN lluvia (regresion logistica con interaccione
 y lo guarda para que lo use el tablero.
 
 Uso (desde la carpeta del proyecto):
-  python 02_modelo/guardar_modelo.py --grilla 01_datos/salidas_accidentes/grilla_comuna_hora.csv.gz \
+  python 02_modelo/guardar_modelo.py --grilla 01_preparacion_datos/salidas_accidentes/grilla_comuna_hora.csv.gz \
          --salida 02_modelo/modelo_sin_lluvia.joblib --hasta 2019
 
 Entrena con 2014..--hasta (por defecto 2019) para que el tablero use toda la informacion

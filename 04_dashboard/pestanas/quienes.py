@@ -1,7 +1,7 @@
 """
 Pestana 2: QUIENES son las victimas.   Graficos: barras por tipo de victima y barras por edad.
 Cada grafico tiene dos paneles alineados (en vez de un eje doble): a la izquierda CUANTAS victimas, a la derecha QUE TAN GRAVES.
-Responsable: Estudiante B (editen solo este archivo; los colores y estilos viven en tema.py).
+Los colores y estilos viven en tema.py.
 """
 import streamlit as st
 

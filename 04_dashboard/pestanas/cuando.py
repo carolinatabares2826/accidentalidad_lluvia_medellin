@@ -1,7 +1,7 @@
 """
 Pestana 1: CUANDO ocurren los accidentes.
   Fila 1: barras de accidentes por anio y un mapa de calor (dia x hora).   Fila 2: barras por dia de la semana y barras por mes del anio.
-Responsable: Estudiante A (editen solo este archivo; los colores y estilos viven en tema.py).
+Los colores y estilos viven en tema.py.
 Cada grafico es una funcion que devuelve bytes PNG; render() arma la pagina de la pestana.
 """
 import numpy as np

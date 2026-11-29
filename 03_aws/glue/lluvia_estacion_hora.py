@@ -1,7 +1,7 @@
 """
 Job de AWS Glue (PySpark): lluvia por ESTACION y HORA con la regla de calidad C del SIATA.
 
-Es la misma logica del paso 1 de 01_datos/lluvia_horaria.py, pero en Spark:
+Es la misma logica del paso 1 de 01_preparacion_datos/lluvia_horaria.py, pero en Spark:
   entrada : s3://<BUCKET>/raw/siata/<estacion>/Estacion_pluviometrica_<estacion>_<anio>_<mes>.csv
             columnas: codigo, fecha_hora, p1, p2, calidad   (mm por lectura; -999 = sin dato)
   salida  : s3://<BUCKET>/silver/lluvia_estacion_hora/anio=<anio>/*.parquet

@@ -4,7 +4,7 @@ Auditoria de los archivos de SIATA: que se encontro y que se descarto, por archi
 NO modifica ningun archivo crudo; solo cuenta. Sirve de evidencia para el informe.
 
 Uso:
-  python 01_datos/auditoria_siata.py --raw data/raw/siata --salida data/procesado
+  python 01_preparacion_datos/auditoria_siata.py --raw data/raw/siata --salida data/procesado
 Genera en --salida:
   auditoria_archivos_siata.csv         una fila por archivo mensual
   auditoria_estaciones.csv             resumen por estacion

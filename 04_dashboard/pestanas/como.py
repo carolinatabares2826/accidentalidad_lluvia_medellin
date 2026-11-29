@@ -2,7 +2,7 @@
 Pestana 3: COMO ocurren los accidentes (clase de accidente: choque, atropello, caida de ocupante, volcamiento, otro).
   Fila 1: barras pareadas por clase (cuantas victimas | que tan graves) y mapa de calor clase x tipo de victima.
   Fila 2: lineas con el promedio de accidentes por mes de cada clase, anio por anio.
-Responsable: Estudiante B (junto con Quienes; editen solo este archivo; los colores y estilos viven en tema.py).
+Los colores y estilos viven en tema.py.
 """
 import numpy as np
 import pandas as pd

@@ -3,7 +3,7 @@ Pestana 4: DONDE cambia el perfil de las victimas y donde son mas graves los acc
   Fila 1: mapa de calor comuna x tipo de victima, y barras con el porcentaje de accidentes de noche de cada comuna.
           Las dos graficas comparten el orden de las comunas (se elige arriba), asi que se leen fila por fila.
   Fila 2: barras simples con los accidentes y los muertos de cada comuna.
-Responsable: Estudiante C (editen solo este archivo; los colores y estilos viven en tema.py).
+Los colores y estilos viven en tema.py.
 """
 import numpy as np
 import pandas as pd
