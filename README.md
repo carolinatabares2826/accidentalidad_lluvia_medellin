@@ -19,9 +19,8 @@ Este README es el mapa del repositorio. Para cada carpeta dice **qué hay, para 
    - [4.5 `04_dashboard/`: el tablero](#45-04_dashboard-el-tablero)
 5. [Parámetros y supuestos del proyecto](#5-parámetros-y-supuestos-del-proyecto)
 6. [Reproducir todo de principio a fin](#6-reproducir-todo-de-principio-a-fin)
-7. [Límites: lo que este trabajo no dice](#7-límites-lo-que-este-trabajo-no-dice)
-8. [Resultados principales](#8-resultados-principales)
-9. [Glosario](#9-glosario)
+7. [Resultados principales](#7-resultados-principales)
+8. [Glosario](#8-glosario)
 
 ---
 
@@ -343,6 +342,8 @@ data/
   procesado/                            Resultados de los scripts con la regla C (la que usa el proyecto)
   comparacion_calidad/                  Los resultados con las reglas A y B
 ```
+
+Los datos del SIATA son de uso restringido: se usan solo para este trabajo académico y no se redistribuyen. Por eso el repositorio es privado, y `data/raw/siata/` y lo derivado de esos datos (`data/procesado/`, `data/comparacion_calidad/` y los valores de lluvia de `casos_concretos.csv` y `lista_de_riesgo_del_dia.csv`, en `02_modelo/evaluacion_modelo/resultados_casos/`) no deben salir de él.
 
 Todo lo de `procesado/` y `comparacion_calidad/` se puede borrar y volver a generar con los scripts. Lo que está en `raw/` no se puede volver a generar (habría que descargarlo de nuevo), por eso no se modifica nunca. Es la misma idea de las zonas de un data lake: `raw` = "bronze" (sin cambios) y `procesado` = "silver" y "gold" (limpio y agregado).
 
@@ -693,22 +694,7 @@ La parte de AWS (Glue, Athena, Step Functions, API) se reproduce con [`03_aws/RE
 
 ---
 
-## 7. Límites: lo que este trabajo no dice
-
-1. **Solo usa calendario y lluvia observada.** No incluye tráfico, eventos, estado de las vías ni número de vehículos.
-2. **Predice por comuna y hora**, muy agregado; no a nivel de calle ni de accidente individual.
-3. **Los datos terminan en septiembre de 2021.** Los resultados describen ese periodo y no se pueden extrapolar a las condiciones actuales (cambios de movilidad, parque automotor e infraestructura). Solo 2019 es un año de prueba "normal": 2020 y 2021 fueron atípicos por la pandemia y ahí el PR-AUC baja de 0,32 a 0,24 (en parte porque también bajó la frecuencia de accidentes).
-4. **La mejora que aporta la lluvia es pequeña** y se ve en 2019 pero no en 2020 ni 2021. La tabla histórica casi iguala al modelo: el valor del modelo está en medir el efecto de la lluvia y en dar un orden reproducible.
-5. **La lluvia de una estación se toma como la de toda la comuna**, y en las zonas rurales la estación está a 5 u 8 km.
-6. **Son asociaciones, no causas.** No demostramos que la lluvia cause accidentes, y los escenarios de "accidentes evitados" son hipotéticos.
-7. **Usamos lluvia observada, no pronosticada.** Para decidir con anticipación haría falta un pronóstico, y el beneficio sería menor o igual.
-8. **Con un umbral único, 10 de las 18 comunas casi no reciben alertas.** Una versión mejor usaría un umbral o un cupo por comuna (no lo probamos).
-9. **El entrenamiento y las predicciones se hacen en el computador**; AWS automatiza el procesamiento de los datos. La API usa una clave simple en el encabezado, no un sistema completo de autenticación.
-10. **Datos del SIATA.** Son de uso restringido: los usamos solo para este trabajo académico y no se deben redistribuir. El repositorio es privado. Si alguna vez se hiciera público habría que quitar `data/raw/siata/` y lo derivado de esos datos (`data/procesado/`, `data/comparacion_calidad/` y los pocos valores de lluvia que traen `02_modelo/evaluacion_modelo/resultados_casos/casos_concretos.csv` y `lista_de_riesgo_del_dia.csv`), y revisar las condiciones de uso del SIATA.
-
----
-
-## 8. Resultados principales
+## 7. Resultados principales
 
 Los resultados del trabajo, con los números que verificamos en este repositorio. El detalle del modelo con lluvia está en [`02_modelo/evaluacion_modelo/README.md`](02_modelo/evaluacion_modelo/README.md), y cada paso de AWS (qué, por qué, cómo y resultado) está en [`03_aws/README.md`](03_aws/README.md).
 
@@ -725,7 +711,7 @@ Los resultados del trabajo, con los números que verificamos en este repositorio
 
 ---
 
-## 9. Glosario
+## 8. Glosario
 
 | Término | Qué significa |
 |---|---|

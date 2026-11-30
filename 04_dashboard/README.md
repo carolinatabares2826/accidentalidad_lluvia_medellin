@@ -37,6 +37,30 @@ Se abre en el navegador (`http://localhost:8501`). Requiere Python 3.9 o superio
 Cada archivo de pestaña tiene una función por gráfico (devuelve la imagen), una función por título (la conclusión) y `render()`, que arma la pestaña.
 Lo compartido está en `app.py` (página, filtros, cifras de arriba), `tema.py` (colores y estilos), `graficos.py` (los gráficos que se repiten: barras pareadas, barras simples, mapa de calor por filas, líneas con nombre al final) y `datos.py` (carga y cálculos comunes).
 
+Así se ven las cuatro pestañas de accidentes con los filtros por defecto (las que no caben en una pantalla van en dos imágenes):
+
+**Cuándo**
+
+![Cuándo: accidentes por año y mapa de calor de día por hora](docs/capturas/01a_cuando.png)
+
+![Cuándo: accidentes por día de la semana y por mes del año](docs/capturas/01b_cuando.png)
+
+**Quiénes**
+
+![Quiénes: víctimas por tipo y por edad, con su gravedad](docs/capturas/02_quienes.png)
+
+**Cómo ocurren**
+
+![Cómo ocurren: clases de accidente y mapa de calor de clase por tipo de víctima](docs/capturas/03a_como_ocurren.png)
+
+![Cómo ocurren: accidentes por mes de cada clase, año por año](docs/capturas/03b_como_ocurren.png)
+
+**Dónde**
+
+![Dónde: perfil de las víctimas y accidentes nocturnos por comuna](docs/capturas/04a_donde.png)
+
+![Dónde: accidentes y muertos por comuna](docs/capturas/04b_donde.png)
+
 ## Cómo está diseñado el tablero
 
 Reglas de diseño que se repiten en los gráficos de las pestañas de accidentes y de Lluvia. Los colores y estilos están en `tema.py`.
@@ -70,6 +94,10 @@ Reglas de diseño que se repiten en los gráficos de las pestañas de accidentes
 
 Responde una pregunta: **¿cambia el riesgo de accidente cuando llueve?** Es la única pestaña, además del Simulador, que usa la lluvia medida por el SIATA. No usa los filtros de la barra lateral (siempre muestra todo el periodo) y no necesita la API: lee `datos/lluvia.json`, un resumen de unos 17 KB que genera `preparar_lluvia.py`, y `datos/comunas.json`, los límites de las comunas para el mapa (los genera `preparar_mapa.py`). La pestaña no recalcula nada. Todo lo que dibuja sale de la grilla comuna × hora, la misma tabla que usa el modelo. Está pensada para entenderse sola: barras y un mapa, con la conclusión en cada título y sin márgenes de error dibujados (el color los resume).
 
+![Lluvia: probabilidad con y sin lluvia, y cambio por comuna en el mapa](docs/capturas/05a_lluvia.png)
+
+![Lluvia: aumento por franja del día, tipo de día, cantidad de lluvia y peso de cada factor](docs/capturas/05b_lluvia.png)
+
 | Gráfico | Qué muestra |
 |---|---|
 | Dos barras | De cada 100 horas en una comuna, en cuántas hubo al menos un accidente: 8,4 en horas secas iguales y 9,8 con lluvia, y la diferencia (+16 %) |
@@ -92,12 +120,17 @@ Responde una pregunta: **¿cambia el riesgo de accidente cuando llueve?** Es la 
 - **Cantidad de lluvia.** Ligera: menos de 2,5 mm en la hora; moderada: de 2,5 a 7,6 mm; fuerte: más de 7,6 mm (los cortes usuales de la meteorología). El aumento no crece con la cantidad de lluvia: +18 %, +12 % y +10 %, y los márgenes de moderada y fuerte se cruzan con el de ligera. La hora siguiente a que para de llover sigue en +20 %; a las 2 o 3 horas baja a +5 % (esa cifra está en `lluvia.json` y no se dibuja).
 - **Años** (solo en la nota de la pestaña). +10 % (2014), +19 %, +18 %, +20 %, +17 %, +20 % (2019), +7 % (2020) y +17 % (2021, hasta septiembre). En 2020 el margen llega a cero (de 0,99 a 1,16), así que ese año no se distingue de «sin cambio»; fue el año de la cuarentena, pero no se midió si eso lo explica.
 - **Qué pesa más.** Probabilidad de que haya al menos un accidente en una comuna y hora, en las 1.409.583 comunas-hora con dato de lluvia. Por hora del día va de 1,8 % (3 a. m.) a 16,0 % (5 p. m.): 9,0 veces. Entre las 16 comunas, de 4,3 % (Santa Cruz) a 32,5 % (La Candelaria): 7,6 veces. En días laborales es de 10,9 % y en no laborales de 9,3 %: 1,17 veces. Para la lluvia no se usa la diferencia cruda (que mezcla la hora del día) sino el aumento de 1,16 veces frente a horas secas iguales. Comparar el caso más y el menos riesgoso de un factor con muchos niveles (24 horas, 16 comunas) exagera frente a uno de dos niveles como la lluvia; por eso cada barra dice qué compara. Aun así la hora y la comuna pesan mucho más, y es coherente con el modelo: el calendario y la comuna ya explican casi todo y sumar la lluvia mejora el PR-AUC solo unas milésimas.
-- **Clases de accidente y gravedad (calculadas, no dibujadas).** Salen del archivo de incidentes (`incidentes_limpio.csv.gz`), no de la grilla, y quedan en `lluvia.json`; la pestaña no las dibuja porque el modelo no las predice. Para cada clase se cuenta una hora como «con accidente de esa clase» si hubo al menos uno, y se compara con la probabilidad de esa misma clase en las horas secas iguales: con lluvia suben los volcamientos (+85 %), «otro» (+66 %) y las caídas de ocupante (+59 %), y bajan los atropellos (−16 %) y los choques (−5 %). En gravedad entran los 151.853 accidentes que tienen comuna y caen en una hora con lluvia o seca: 9,2 muertos por cada 1.000 víctimas en horas secas (1.561 muertos y 170.072 víctimas) y 7,1 con lluvia (141 muertos y 19.827 víctimas). La diferencia se explica por la mezcla de clases: con lluvia hay menos atropellos (12,5 % de las víctimas, contra 18,2 %), que son los que más matan (24,2 muertos por 1.000 víctimas en horas secas); con la mezcla de la lluvia y la gravedad de cada clase en horas secas el resultado es 7,1. Es decir, en estos datos no se ve que la lluvia haga más graves los accidentes de una misma clase.
+- **Clases de accidente y gravedad (calculadas, no dibujadas).** Salen de `incidentes_limpio.csv.gz`, quedan en `lluvia.json` y la pestaña no las dibuja porque el modelo no las predice. Frente a horas secas iguales, con lluvia suben los volcamientos (+85 %), «otro» (+66 %) y las caídas de ocupante (+59 %), y bajan los atropellos (−16 %) y los choques (−5 %). Los muertos por cada 1.000 víctimas son 9,2 en horas secas y 7,1 con lluvia, pero la diferencia viene de la mezcla de clases (con lluvia hay menos atropellos, que son los que más matan): en estos datos no se ve que la lluvia haga más graves los accidentes de una misma clase.
+
 **Límites.** Son asociaciones observadas, no causas: la lluvia también cambia cuánta gente sale y a qué velocidad se maneja, y eso no se mide. La lluvia de una estación se toma como la de toda la comuna (en las zonas rurales la estación puede estar a 5 u 8 km). Solo entran los accidentes con comuna y con dato de lluvia (169.453 de 189.101). La pestaña mide si hay un accidente, no qué tan graves son. El aumento es de probabilidad de que haya al menos un accidente en una comuna y hora, no de cuántos accidentes hay. Que el aumento se distinga en unas comunas y no en otras no está explicado: los datos no dicen por qué.
 
 **Regenerar los archivos de la pestaña.** Desde esta carpeta: `python preparar_lluvia.py` (necesita pandas y numpy, y el repositorio completo, porque lee `../data/procesado/grilla_con_lluvia.csv.gz` y `../01_preparacion_datos/salidas_accidentes/incidentes_limpio.csv.gz`; tarda unos 30 segundos). El script se detiene si los accidentes de la grilla no coinciden con los del archivo de incidentes, o si el cálculo del margen de error no reproduce el aumento ya calculado. Para el mapa: `python preparar_mapa.py --entrada RUTA/limite_comunas.geojson`, con el GeoJSON descargado de GeoMedellín (necesita numpy; no hace falta para ejecutar el tablero).
 
 ## El Simulador: qué muestra y sus límites
+
+![Simulador: La Candelaria, 13 de septiembre de 2019, 18 h, lluvia fuerte](docs/capturas/06a_simulador.png)
+
+![Simulador: comparación entre escenarios de lluvia y umbral de alerta](docs/capturas/06b_simulador.png)
 
 - **Qué hace.** Se elige una comuna, un día, una hora y la lluvia, y el tablero le pregunta a la API en AWS (Lambda y API Gateway) la probabilidad estimada de que haya al menos un accidente con víctimas en esa comuna y hora. El modelo no corre en el tablero. No usa los filtros de la barra lateral; tiene sus propios selectores.
 - **Escenarios de lluvia (ilustrativos).** *Sin lluvia* (0 mm y 24 horas secas antes), *lluvia ligera* (0,5 mm en esa hora y 3 mm en las últimas 24 h) y *lluvia fuerte* (8 mm en esa hora y 30 mm en las últimas 24 h). También se puede escribir una lluvia personalizada.
@@ -105,15 +138,3 @@ Responde una pregunta: **¿cambia el riesgo de accidente cuando llueve?** Es la 
 - **Qué modelo es.** El modelo final con lluvia, versión `v1`: gradient boosting (scikit-learn) con 100 iteraciones, 31 hojas y tasa de aprendizaje 0,08, guardado en S3 y publicado en AWS. Estima la probabilidad de que haya al menos un accidente con víctimas en una comuna y hora a partir de 12 variables: comuna, hora, día de la semana, mes, festivo, año, lluvia de esa hora, acumulados de lluvia de 3, 6 y 24 horas, horas secas seguidas e indicador de si llueve (0,1 mm o más). Se entrenó con 2014 a 2018 y se probó con 2019, que no vio al entrenar: PR-AUC 0,32, cuando un modelo al azar daría 0,13 (0,24 en 2020 y 0,25 en enero a junio de 2021). El umbral de alerta es 0,2035: se eligió entrenando hasta 2017 y probando en 2018, con el valor que maximiza F1. El detalle está en el README de la raíz (sección 4.3, «El modelo final») y su publicación en `03_aws/README.md` (pasos 12 y 13).
 - **Qué comunas cubre.** 18 unidades: las 16 comunas y los corregimientos de San Cristóbal y San Antonio de Prado. No incluye Palmitas, Altavista ni Santa Elena, porque casi no tienen horas con accidentes.
 - **Límites.** Usa la lluvia observada, no un pronóstico; para decidir con anticipación haría falta un pronóstico, y el beneficio sería menor o igual. Los escenarios son ilustrativos. Es una asociación observada en los datos, no una causa. La lluvia aporta poco al modelo en conjunto: en 2019 mejora el PR-AUC unas milésimas (+0,0051 con gradient boosting) y en 2020 y 2021 no aporta, así que el cambio que muestra el Simulador al llover puede ser pequeño.
-
-## Cosas que conviene saber
-
-- **Los gráficos son imágenes** (matplotlib), no gráficos interactivos: no muestran información al pasar el cursor. La interactividad está en los filtros y en los selectores. Se hizo así para controlar el diseño y que la letra no cambie de un computador a otro; los gráficos llevan su tipografía en `fuentes/` (TeX Gyre Heros Condensed, licencia GUST).
-- **La fuente de la página (Overpass)** se descarga de Google Fonts. Sin internet se ve con la fuente del sistema; nada se rompe.
-- **El 9 % de las víctimas no trae comuna** (en 2021 sube a 13 %). Cuentan en los totales de la ciudad y en las pestañas Cuándo, Quiénes y Cómo ocurren, pero no aparecen en Dónde.
-- **2021 llega hasta septiembre.** Así llega la base. Por eso aparece rayado y no se compara con un año completo; en el gráfico de clases por año se usa el promedio por mes para que 2021 sea comparable.
-- **Son asociaciones, no causas.** Los conteos por comuna no consideran cuántas personas o vehículos circulan (la base no trae la población por comuna, así que no hay tasas por habitante); La Candelaria es el centro de la ciudad. Los datos tampoco explican por qué hay más accidentes de noche en ciertas comunas: en la ciudad, 23 % de los accidentes del domingo y 17 % de los del sábado ocurren de noche, contra 10 % u 11 % de martes a jueves, pero no se evaluó por comuna.
-- **Comunas con pocos casos.** Santa Elena (491 accidentes en todo el periodo) y Altavista (536) no llevan barra en el gráfico de noche y dicen «pocos casos»: con menos de 1.000 accidentes, el porcentaje cambia mucho de un año a otro.
-- **2019 tuvo más accidentes que 2018.** 25.283 contra 23.196 (9 % más); la subida se concentra en el segundo semestre, sobre todo en volcamientos y en la clase «otro».
-- **Limpieza de la base** (en `preparar_datos.py`, sin inventar valores): se quitan ~812.000 filas vacías de la exportación; «Sin Inf» y «Sin inf» se unifican como «Sin dato»; se descartan 10 registros incompletos (5 sin número de radicado y 5 sin hora, todos de víctimas fallecidas), los mismos que descarta el pipeline del modelo, así que el tablero y el modelo cuentan los mismos accidentes (189.101) y víctimas (235.833); de las 7 filas con hora «Sin Inf», 2 toman la hora de `Hora_incidente`; no se eliminan filas repetidas (pueden ser dos personas con el mismo perfil en el mismo accidente).
-- **Origen de los datos del tablero.** Las cuatro primeras pestañas usan solo MEData (datos abiertos de Medellín). La pestaña Lluvia usa un resumen de la lluvia del SIATA (`datos/lluvia.json`, solo resultados agregados, sin datos por estación) y los límites de las comunas de GeoMedellín (`datos/comunas.json`). `datos/victimas.csv.gz` pesa unos 1,6 MB y está en el repositorio.

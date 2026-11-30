@@ -140,6 +140,8 @@ s3://proyecto-integrador-accidentes/
 - **Cómo:** ejecutar, una sentencia a la vez, [`queries/02_bronze_accidentes.sql`](queries/02_bronze_accidentes.sql).
 - **Resultado:** 1.048.317 filas en total y 235.843 con año: 2014: 31.411; 2015: 32.622; 2016: 33.791; 2017: 31.658; 2018: 29.082; 2019: 31.875; 2020: 23.676; 2021: 21.727. Una fila de 2019 (una dirección hecha solo de comillas y barras) la lee corrida el lector de CSV de Athena y queda en una fila aparte sin año; por eso 2019 muestra 31.875 y no 31.876. El paso siguiente (Spark) la lee bien.
 
+![Tabla bronze de accidentes: filas por año](docs/capturas/05_bronze_accidentes.png)
+
 ### Paso 6: rol de IAM para Glue
 
 - **Qué:** el rol con el que corren los jobs de Glue.
@@ -156,6 +158,8 @@ s3://proyecto-integrador-accidentes/
   ```
   Nombre del rol: `rol-glue-proyecto-lluvia`.
 - **Resultado:** el rol aparece en la lista de roles y se puede elegir al crear los jobs.
+
+![Rol de IAM de Glue: política administrada y política en línea](docs/capturas/06_rol_iam_glue.png)
 
 ### Cómo se crea cada job de Glue (pasos 7, 8 y 9)
 
@@ -190,7 +194,9 @@ Los tres jobs se crean igual; solo cambia el script:
 - **Qué:** construye la grilla con una fila por comuna y hora entre 2014-01-01 y 2021-09-30, con el número de accidentes, la variable `y` (1 si hubo al menos un accidente con víctimas), el calendario y los festivos de Colombia. A cada fila le une la lluvia de la comuna: la de la primera estación de su lista que tenga dato, los acumulados de 3, 6 y 24 horas y las horas secas. Es la tabla que usa el modelo.
 - **Por qué:** junta las dos fuentes en una sola tabla donde cada fila es lo que el modelo necesita: qué pasó en una comuna y una hora, y cuánto llovió.
 - **Cómo:** job `grilla_con_lluvia` con el script [`glue/grilla_con_lluvia.py`](glue/grilla_con_lluvia.py). Lee `silver/lluvia_estacion_hora/`, `silver/incidentes/` y `reference/comuna_estaciones/`, y escribe `gold/grilla_con_lluvia/` particionado por año. Los festivos se calculan en el propio script (los mismos 142 días de 2014 a 2021 que calcula `preparar_accidentes.py`).
-- **Resultado:** *Succeeded* en 1 min 53 s con 5 DPU (0,157 DPU-horas). Idéntico al computador: 1.426.320 filas, 21 comunas, suma de `y` 148.241, 1.416.848 filas con dato de lluvia, 281.208,1 mm de lluvia y 42.480.473 horas secas en total. La suma de `y` por año también coincide: 2014: 20.270; 2015: 20.461; 2016: 21.057; 2017: 19.841; 2018: 18.315; 2019: 19.980; 2020: 15.738; 2021: 12.579.
+- **Resultado:** *Succeeded* en 1 min 52 s con 5 DPU (0,156 DPU-horas). Idéntico al computador: 1.426.320 filas, 21 comunas, suma de `y` 148.241, 1.416.848 filas con dato de lluvia, 281.208,1 mm de lluvia y 42.480.473 horas secas en total. La suma de `y` por año también coincide: 2014: 20.270; 2015: 20.461; 2016: 21.057; 2017: 19.841; 2018: 18.315; 2019: 19.980; 2020: 15.738; 2021: 12.579.
+
+![Ejecución del job 3](docs/capturas/09_glue_grilla.png)
 
 ### Paso 10: tablas de oro (Parquet e Iceberg)
 
@@ -198,6 +204,8 @@ Los tres jobs se crean igual; solo cambia el script:
 - **Por qué:** la tabla externa lee los archivos tal como los dejó Spark. Iceberg guarda además un historial de versiones: permite corregir datos con `UPDATE` y volver a consultar la versión anterior, algo que un archivo Parquet suelto no ofrece.
 - **Cómo:** [`queries/05_gold_grilla_iceberg.sql`](queries/05_gold_grilla_iceberg.sql), una sentencia a la vez: crear `gold_grilla_parquet`, registrar las particiones con `MSCK REPAIR TABLE`, verificar totales y crear `gold_grilla_iceberg` con `CREATE TABLE ... AS SELECT`.
 - **Resultado:** las dos tablas dan los mismos totales del paso anterior. Demostración opcional de versiones (sentencias 7 a 9 del archivo): la tabla tenía una versión; con `UPDATE` se cambió el valor de `festivo` en una celda (comuna 1, 2019-01-01 00:00), la consulta actual mostró el valor nuevo, `FOR VERSION AS OF` mostró el original, y después se devolvió el valor a su estado inicial.
+
+![Totales de la tabla Iceberg en Athena](docs/capturas/10_gold_iceberg.png)
 
 ### Paso 11: orquestación con Step Functions
 
@@ -218,6 +226,8 @@ Los tres jobs se crean igual; solo cambia el script:
   ```
   El script ([`02_modelo/guardar_modelo_lluvia.py`](../02_modelo/guardar_modelo_lluvia.py)) deja en `02_modelo/modelo_lluvia/` tres archivos: `modelo_gb_lluvia_v1.joblib`, `ficha_modelo_v1.json` (versión, umbral, métricas, librerías) y `ejemplos_prueba_v1.json` (cinco horas reales de 2019 con la probabilidad esperada). Se suben por la consola a `s3://proyecto-integrador-accidentes/models/gb_lluvia/v1/`.
 - **Resultado:** modelo de 168 KB, guardado con Python 3.11.3, scikit-learn 1.8.0, numpy 2.3.5 y joblib 1.5.3. PR-AUC 0,3215 en 2019 (0,2365 en 2020 y 0,2523 en enero a junio de 2021) y umbral de decisión 0,203. En 2019: 25.781 alertas, precisión 0,311 y recall 0,4168. El script comprueba que el estimador solo da las mismas probabilidades que el pipeline completo.
+
+![Modelo versionado en S3: models/gb_lluvia/v1/](docs/capturas/12_modelo_s3.png)
 
 ### Paso 13: publicar el modelo en una API (Lambda + API Gateway)
 
@@ -265,6 +275,8 @@ Los tres jobs se crean igual; solo cambia el script:
   ```
 - **Resultado:** la pestaña Simulador funciona con la API real. Si falta la clave o la dirección, o la API no responde, la pestaña lo dice con un mensaje y las otras cinco pestañas siguen funcionando. La primera consulta tarda unos 9 s (arranque en frío de la Lambda); las siguientes, una fracción de segundo. Desde el paso 16, los datos de las cuatro primeras pestañas también se descargan de AWS al arrancar.
 
+![El Simulador consultando la API en AWS: La Candelaria, 13 de septiembre de 2019, 18 h, lluvia fuerte](../04_dashboard/docs/capturas/06a_simulador.png)
+
 ### Paso 16: la tabla de víctimas del tablero sale de AWS
 
 - **Qué:** un cuarto job de Glue, `tablero_victimas`, que construye desde `raw/` la tabla que alimenta las gráficas del tablero (una fila por víctima, con tipo de víctima, sexo, edad y gravedad) y la deja en `gold/tablero_victimas/`. La Lambda la entrega por la ruta `GET /datos/victimas` y el tablero la descarga una vez al arrancar.
@@ -278,6 +290,8 @@ Los tres jobs se crean igual; solo cambia el script:
   6. **Tablero:** [`api_modelo.py`](../04_dashboard/api_modelo.py) descarga la tabla y comprueba la huella; [`datos.py`](../04_dashboard/datos.py) la pide primero a AWS y, si no hay clave, internet o la API no responde, lee `datos/victimas.csv.gz`, que es la misma tabla guardada en el repositorio. Las gráficas y los textos de la página son los mismos con cualquiera de las dos fuentes. La variable de entorno `TABLERO_DATOS=local` fuerza el uso del archivo local.
   7. **Verificación:** [`04_dashboard/verificar_datos_aws.py`](../04_dashboard/verificar_datos_aws.py) descarga la tabla por la API y la compara con la local.
 - **Resultado:** el job terminó en *Succeeded* en 19 s con 1 DPU (0,005 DPU-horas). Su resumen dio 235.833 víctimas, 189.101 accidentes y 1.939 muertos, los mismos totales de `silver_incidentes`; de las 235.843 filas con datos del archivo original descarta 10, todas de víctimas fallecidas: 5 sin número de radicado y 5 sin hora. `verificar_datos_aws.py` dio **idénticas**: 235.833 filas en las dos tablas y el mismo sha256 del texto (`52f7113b6be6…`). El tablero arranca con el aviso «víctimas leídas desde AWS» en la terminal.
+
+![Ejecución del job tablero_victimas](docs/capturas/16_glue_tablero_victimas.png)
 
 ---
 
@@ -299,7 +313,7 @@ Cada capa se comparó con lo que calculan los scripts de Python del proyecto (`0
 |---|---|---|---|
 | `lluvia_estacion_hora` (69,4 millones de lecturas, 2,3 GB) | 3 min 19 s | 5 workers G.1X | 0,276 |
 | `accidentes_silver` | 1 min 47 s | 5 workers G.1X | 0,149 |
-| `grilla_con_lluvia` | 1 min 53 s | 5 workers G.1X | 0,157 |
+| `grilla_con_lluvia` | 1 min 52 s | 5 workers G.1X | 0,156 |
 | `tablero_victimas` (Python shell; CSV de 54 MB) | 19 s | 1 DPU | 0,005 |
 
 Los jobs `lluvia_estacion_hora`, `accidentes_silver` y `tablero_victimas` corren en paralelo, y la ejecución completa de Step Functions tarda unos 7 minutos (7 min 10 s en la última, con los cuatro jobs). A precio de lista, el job más pesado cuesta unos 0,12 dólares por ejecución; el costo real se ve en *Billing* (los datos aparecen con un día de retraso).
