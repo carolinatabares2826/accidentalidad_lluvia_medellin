@@ -18,6 +18,7 @@ Esta carpeta evalúa a fondo el modelo con lluvia, **sin modificar** los scripts
 | Curvas de aprendizaje y diagnóstico de sesgo y varianza | `03_curvas_aprendizaje.py` | `resultados_curvas/` | 3 min |
 | Impacto de negocio con supuestos y comparación con la tabla histórica | `04_impacto_negocio.py` | `resultados_negocio/` | 30 s |
 | Casos concretos con predicción y explicación | `05_casos_concretos.py` | `resultados_casos/` | 35 s |
+| Modelos solo con calendario sobre las mismas filas que los modelos con lluvia | `06_calendario_mismas_filas.py` | `resultados_calendario/` | 15 s |
 
 \* En el entorno de Claude (Linux, 2 CPU, scikit-learn 1.9.1). Los tiempos de 01, 03, 04 y 05 se midieron con nada más corriendo; el 02 tardó unos 25 min,
 y una parte de ese tiempo corrió con otros procesos al tiempo. Si dos scripts de gradient boosting corren a la vez, cada uno se vuelve varias veces más lento.
@@ -34,25 +35,29 @@ python 02_modelo/evaluacion_modelo/01_errores_por_segmento.py     --grilla data/
 python 02_modelo/evaluacion_modelo/04_impacto_negocio.py          --grilla data/procesado/grilla_con_lluvia.csv.gz --salida 02_modelo/evaluacion_modelo/resultados_negocio
 python 02_modelo/evaluacion_modelo/05_casos_concretos.py          --grilla data/procesado/grilla_con_lluvia.csv.gz --salida 02_modelo/evaluacion_modelo/resultados_casos
 python 02_modelo/evaluacion_modelo/03_curvas_aprendizaje.py       --grilla data/procesado/grilla_con_lluvia.csv.gz --salida 02_modelo/evaluacion_modelo/resultados_curvas
+python 02_modelo/evaluacion_modelo/06_calendario_mismas_filas.py  --grilla data/procesado/grilla_con_lluvia.csv.gz --salida 02_modelo/evaluacion_modelo/resultados_calendario
 ```
 
 Si el 02 se interrumpe, se puede volver a lanzar el mismo comando: continúa donde quedó. Las opciones están en `--help` de cada script.
 
 **Qué se verificó y qué no.** Todo se ejecutó de principio a fin en el entorno de Claude con la grilla real del proyecto. Los cinco scripts también se ejecutaron
-en el computador del equipo (23 de noviembre de 2026). Los resultados coinciden con los del entorno de Claude; la única diferencia visible es el umbral
-(0,203 contra 0,194), y con él cambian las cifras que dependen del umbral (alertas, precisión, recobrado). Las cifras de este documento son las del
-computador del equipo, salvo la comparación de 500 árboles (2,599), que sale del entorno de Claude.
+en el computador del equipo (23 de noviembre de 2026). Los resultados coinciden con los del entorno de Claude en lo esencial; las diferencias visibles son el umbral
+(0,203 contra 0,194), con el que cambian las cifras que dependen de él (alertas, precisión, recobrado), y el cuarto decimal del gradient boosting de referencia,
+que usa parada temprana y depende de la versión de scikit-learn. Las cifras de este documento son las de los archivos de resultados de esta carpeta
+(corridos en el computador del equipo, con scikit-learn 1.8.0).
 
 ## 3. Resultados en una página (2019 es el año de prueba)
+
+**Modelos solo con calendario** (mismas filas que los modelos con lluvia; frecuencia de 2019: 0,1253). PR-AUC en 2019: tabla histórica 0,3143, logística aditiva 0,3062, logística con interacciones 0,3160 y gradient boosting 0,3154. El modelo final con lluvia llega a 0,3215. Detalle: `resultados_calendario/calendario_mismas_filas.csv`.
 
 **Búsqueda de hiperparámetros** (3 pliegues que respetan el tiempo: entrenar 2014–2015 y validar 2016, hasta 2016 y validar 2017, hasta 2017 y validar 2018).
 - Regresión logística: se probaron 7 valores de C por familia. Dentro de cada familia, todos quedan a menos de 0,0011 de PR-AUC entre sí.
 - Gradient boosting: 14 configuraciones al azar más la de referencia, cada una con 25, 50, 100, 150, 200 y 300 árboles. La mejor y la peor quedan a menos de 0,002.
-  Para comparar: de un año de validación a otro, el PR-AUC cambia ±0,017.
+  Para comparar: de un año de validación a otro, el PR-AUC cambia ±0,016.
 - La mejor configuración con lluvia coincide con la de referencia (100 árboles, 31 hojas, tasa 0,08): el proyecto ya estaba en la meseta.
-  En 2019 el PR-AUC pasa de 0,3207 a 0,3212 (con lluvia) y de 0,3156 a 0,3154 (sin lluvia): afinar no cambia nada apreciable.
+  En 2019 el PR-AUC pasa de 0,3202 a 0,3215 (con lluvia) y de 0,3156 a 0,3154 (sin lluvia): afinar no cambia nada apreciable.
 - Efecto de la lluvia con los hiperparámetros elegidos (diferencia de PR-AUC en 2019, IC 95 % por semanas): regresión logística +0,0023 [+0,0013, +0,0033];
-  logística con lluvia por franja +0,0032 [+0,0017, +0,0048]; gradient boosting +0,0059 [+0,0037, +0,0080].
+  logística con lluvia por franja +0,0032 [+0,0017, +0,0048]; gradient boosting +0,0061 [+0,0039, +0,0082].
 - Modelo final con lluvia: gradient boosting (mejor promedio en validación cruzada: 0,3206 contra 0,3189 de la logística; esa diferencia es chica frente al ruido entre años).
 
 **Errores por segmento** (modelo final, umbral del proyecto 0,203).
@@ -64,8 +69,8 @@ computador del equipo, salvo la comparación de 500 árboles (2,599), que sale d
 - Con lluvia: el modelo sin lluvia subestima las horas lluviosas entre 1,6 y 3,2 puntos porcentuales; el modelo con lluvia, entre 0,3 y 1,5. La lluvia ayuda más a **calibrar** que a **ordenar**.
 
 **Curvas de aprendizaje** (entrenar 2014–2017, validar 2018; se mide en "veces sobre el azar" = PR-AUC / frecuencia, porque cada conjunto tiene frecuencia distinta).
-- Gradient boosting: con 5 % de los datos entrena en 3,9 veces el azar y valida en 2,45 (brecha enorme: sobreajuste). Con 100 % de los datos: 2,64 y 2,62 (brecha +0,016).
-- Árboles: la validación llega al máximo con unos 140 árboles (2,623; casi plano entre 80 y 140) y después baja despacio (2,599 con 500) mientras el entrenamiento sigue subiendo (2,95). Con 100 árboles estamos en el punto bueno.
+- Gradient boosting: con 5 % de los datos entrena en 3,9 veces el azar y valida en 2,44 (brecha enorme: sobreajuste). Con 100 % de los datos: 2,63 y 2,62 (brecha +0,010).
+- Árboles: la validación llega al máximo con unos 140 árboles (2,623; casi plano entre 80 y 140) y después baja despacio (2,604 con 500) mientras el entrenamiento sigue subiendo (2,94). Con 100 árboles estamos en el punto bueno.
 - Regresión logística: entrenamiento 2,55 y validación 2,59, planas desde 25 % de los datos. No hay sobreajuste y más datos no ayudan.
 - Diagnóstico: el modelo final no sobreajusta. Está limitado por la información de las variables (calendario y lluvia) y por el azar propio de los accidentes. Ni más datos, ni más árboles, ni otro C lo mueven mucho.
 
@@ -94,8 +99,8 @@ cambia las probabilidades en una mediana de ×1,15 (el 90 % entre ×0,99 y ×1,3
 
 ## 5. Lectura de los resultados
 
-- **Hiperparámetros.** La búsqueda no mejoró el modelo porque la configuración de referencia ya estaba en la meseta: las 15 configuraciones quedan a menos de 0,002 entre sí, y el PR-AUC cambia ±0,017 entre años.
-- **Sobreajuste.** Con todos los datos no hay: entrenamiento 2,64 y validación 2,62 veces el azar. Sí aparece si se usa muy poco dato (5 %) o más de unos 100 árboles; las curvas de aprendizaje lo muestran.
+- **Hiperparámetros.** La búsqueda no mejoró el modelo porque la configuración de referencia ya estaba en la meseta: las 15 configuraciones quedan a menos de 0,002 entre sí, y el PR-AUC cambia ±0,016 entre años.
+- **Sobreajuste.** Con todos los datos no hay: entrenamiento 2,63 y validación 2,62 veces el azar. Sí aparece si se usa muy poco dato (5 %) o más de unos 100 árboles; las curvas de aprendizaje lo muestran.
 - **Sesgo o varianza.** Con todos los datos, el límite es el sesgo (información): la logística plana desde 25 % de los datos lo muestra. Es lo esperable cuando solo hay calendario y lluvia.
 - **Dónde falla.** En comunas de baja frecuencia con un umbral único, en madrugada y domingos, y subestima 2019 en conjunto (0,117 contra 0,125).
 - **Cuánto vale.** Triplica al azar (29,5 % contra 10,0 % de cobertura con el 10 % de horas), pero casi no supera a la tabla histórica (29,1 %).

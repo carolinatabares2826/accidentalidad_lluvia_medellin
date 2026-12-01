@@ -45,7 +45,7 @@ Este README es el mapa del repositorio. Para cada carpeta dice **qué hay, para 
 
 **Lo que encontramos**
 
-- El **calendario explica casi todo.** Una tabla histórica sencilla (el promedio de accidentes por comuna, hora y tipo de día) llega a un PR-AUC de 0,3145 en 2019, y los modelos más complejos a 0,316. Un modelo al azar daría 0,126.
+- El **calendario explica casi todo.** Una tabla histórica sencilla (el promedio de accidentes por comuna, hora y tipo de día) llega a un PR-AUC de 0,3143 en 2019, y los modelos más complejos que usan solo el calendario, a 0,315-0,316. Un modelo al azar daría 0,125.
 - La **lluvia mejora la predicción, pero poco.** En 2019 suma entre +0,002 y +0,006 de PR-AUC, con un intervalo de confianza que no incluye el cero: la mejora es real y no es suerte, pero es pequeña. En 2020 y 2021 no se nota.
 - Si cada día se vigilara el 10 % de las combinaciones comuna-hora, el modelo cubre cerca del 29,5 % de las horas con accidente (el azar cubriría 10 % y la tabla histórica 29,1 %).
 - Son **asociaciones observadas, no causas**, y los datos terminan en septiembre de 2021: los resultados describen ese periodo y no se pueden extrapolar a las condiciones de hoy.
@@ -183,7 +183,7 @@ Ejemplo de cómo queda una fila de la grilla: comuna 10, 2019-03-04 a las 8:00. 
 | `reporte_calidad.txt` | Lo que se descartó y se corrigió |
 | `fig_1` a `fig_5` (`.png`) | Los 5 gráficos exploratorios: accidentes por mes, hora por día, por comuna, desbalance por hora y clase |
 
-Cifras del reporte: 1.048.317 filas leídas, 235.843 con datos, 5 sin fecha u hora válidas, 2.112 coordenadas invertidas corregidas, 20.846 filas sin coordenadas válidas, **189.101 accidentes únicos**, 17.334 sin comuna (quedan fuera de la grilla). La grilla tiene 21 comunas × 67.920 horas = 1.426.320 filas, y el 10,4 % de las celdas tiene un accidente (en las 18 unidades que usa el modelo y solo en 2019 es 12,6 %).
+Cifras del reporte: 1.048.317 filas leídas, 235.843 con datos, 5 sin fecha u hora válidas, 2.112 coordenadas invertidas corregidas, 20.846 filas sin coordenadas válidas, **189.101 accidentes únicos**, 17.334 sin comuna (quedan fuera de la grilla). La grilla tiene 21 comunas × 67.920 horas = 1.426.320 filas, y el 10,4 % de las celdas tiene un accidente (en las 18 unidades que usa el modelo y solo en 2019 es 12,6 %; 12,5 % si se quitan las horas sin dato de lluvia, que son las filas con las que se evalúa el modelo).
 
 **Límites.** Solo hay accidentes registrados en MEData, y los datos terminan en septiembre de 2021. Los accidentes sin comuna válida quedan fuera de la grilla. Se mantienen las comunas 1 a 16 y los corregimientos 50, 60, 70, 80 y 90; el modelo luego excluye 50, 70 y 90 porque casi no tienen accidentes.
 
@@ -403,9 +403,9 @@ Aquí están las otras dos reglas de calidad que se probaron, para mostrar que e
 | Filas que el modelo quita por falta de lluvia | 1,08 % | 4,91 % | 3,80 % |
 | Mejora de PR-AUC en 2019: logística + lluvia | +0,0020 | +0,0023 | +0,0023 |
 | Mejora de PR-AUC en 2019: logística + lluvia × franja | +0,0030 | +0,0034 | +0,0032 |
-| Mejora de PR-AUC en 2019: gradient boosting + lluvia | +0,0048 | +0,0044 | +0,0051 |
+| Mejora de PR-AUC en 2019: gradient boosting + lluvia (hiperparámetros de referencia) | +0,0048 | +0,0044 | +0,0051 |
 
-La regla sí cambia cuántas horas se consideran lluviosas (11,55 % de las horas-comuna con la A contra 9,80 % con la B), pero la mejora que aporta la lluvia al modelo es casi la misma en las tres, y en las tres el intervalo de confianza no incluye el cero. Por eso la elección de la regla no cambia la conclusión. Con la regla A el modelo quitaba 13.228 filas por falta de lluvia (1,08 %); con la C quita 46.475 (3,8 %), y con la B, 59.995 (4,91 %). La diferencia viene de que los acumulados de 3, 6 y 24 horas necesitan todas sus horas: una sola hora sin dato deja sin valor a todas las ventanas que la incluyen.
+La regla sí cambia cuántas horas se consideran lluviosas (11,55 % de las horas-comuna con la A contra 9,80 % con la B), pero la mejora que aporta la lluvia al modelo es casi la misma en las tres, y en las tres el intervalo de confianza no incluye el cero. Por eso la elección de la regla no cambia la conclusión. Esta tabla es de la primera corrida, con los hiperparámetros de referencia; con los que eligió la búsqueda (el modelo final, regla C) la mejora del gradient boosting es +0,0061 [+0,0039; +0,0082]. Con la regla A el modelo quitaba 13.228 filas por falta de lluvia (1,08 %); con la C quita 46.475 (3,8 %), y con la B, 59.995 (4,91 %). La diferencia viene de que los acumulados de 3, 6 y 24 horas necesitan todas sus horas: una sola hora sin dato deja sin valor a todas las ventanas que la incluyen.
 
 Contiene `regla_A_todos/` (las tablas de la regla A, sus resultados del modelo y los dos scripts con los que se generaron, en `scripts_antes/`), `regla_B_solo_1y2/` y un `README.md` con los comandos para regenerar cada regla. El script actual con `--calidad-modo todas` reproduce exactamente las tablas de la regla A.
 
@@ -424,7 +424,7 @@ Contiene `regla_A_todos/` (las tablas de la regla A, sus resultados del modelo y
 - **Entrenar y probar.** Se entrena con datos pasados y se prueba con datos que el modelo nunca vio; si se probara con los mismos datos del entrenamiento sería como un examen con las preguntas ya vistas.
 - **Validación temporal.** Entrenamos con 2014 a 2018 y probamos en 2019, sin mezclar años al azar: el modelo real siempre predice el futuro con datos del pasado, y mezclar años lo dejaría "espiar" el futuro. Además lo probamos en 2020 (pandemia) y en enero a junio de 2021 como prueba de robustez. Usamos 2021 solo hasta junio porque el último trimestre tiene más accidentes sin comuna asignada.
 - **Prevalencia.** Solo cerca del 12,5 % de las celdas comuna-hora (en 2019, con las 18 unidades del modelo) tiene un accidente. Un modelo que dijera siempre "no habrá accidente" acertaría el 87,5 % y sería inútil, por eso la exactitud (*accuracy*) no sirve aquí.
-- **PR-AUC (la métrica principal).** Mide qué tan bien el modelo pone los casos con accidente por encima de los que no lo tienen, y se concentra en la clase rara. Un modelo al azar da la prevalencia (~0,126); 0,316 es unas 2,5 veces mejor.
+- **PR-AUC (la métrica principal).** Mide qué tan bien el modelo pone los casos con accidente por encima de los que no lo tienen, y se concentra en la clase rara. Un modelo al azar da la prevalencia (~0,125 en 2019); 0,3215, el PR-AUC del modelo final, es unas 2,6 veces mejor.
 - **ROC-AUC.** Probabilidad de que el modelo ponga un caso "con accidente" por encima de uno "sin accidente" (0,5 = azar; 1 = perfecto). **Log loss y Brier** miden qué tan buenas son las probabilidades (más bajo es mejor).
 - **Captura del 10 % superior.** Se ordenan las celdas de más a menos riesgosas y se toma el 10 % de arriba. La métrica es qué fracción de las celdas con accidente cae ahí (al azar sería 10 %). Es la más fácil de traducir a una decisión: "si solo pudiéramos vigilar el 10 %, cubriríamos cerca del 29 % de los accidentes".
 - **Umbral, precisión y recall.** Para convertir una probabilidad en un "sí o no" (una alerta) hace falta un umbral. La **precisión** es qué fracción de las alertas que damos acierta (hubo accidente); el **recall** (o recobrado) es qué fracción de las horas con accidente alcanzamos a alertar; el **F1** balancea las dos. El umbral se elige con 2018 maximizando F1 y no se toca al probar en 2019.
@@ -442,7 +442,7 @@ Contiene `regla_A_todos/` (las tablas de la regla A, sus resultados del modelo y
 | `guardar_modelo_lluvia.py` → `modelo_lluvia/` | Guarda el **modelo final** con lluvia, versionado (`v1`), listo para publicar |
 | `generar_predicciones_lluvia.py` → `data/procesado/predicciones_lluvia/` | Genera la tabla de predicciones que se sube a S3 y se consulta con Athena |
 | `guardar_modelo.py` → `modelo_sin_lluvia.joblib` | Guarda el modelo de referencia sin lluvia (logística con interacciones, entrenado hasta 2019). **Ningún script lee este archivo**: el Simulador usa el modelo con lluvia publicado en AWS. Queda como referencia |
-| `evaluacion_modelo/` | Los cinco análisis de evaluación del modelo con lluvia: errores por segmento, hiperparámetros, curvas de aprendizaje, impacto de negocio y casos concretos |
+| `evaluacion_modelo/` | Los análisis de evaluación del modelo con lluvia (errores por segmento, hiperparámetros, curvas de aprendizaje, impacto de negocio y casos concretos) y los modelos de calendario sobre las mismas filas que los modelos con lluvia |
 
 **Cómo se ejecutan** (desde la raíz):
 
@@ -462,19 +462,21 @@ Lee la grilla sin lluvia y **excluye** los corregimientos 50, 70 y 90 (casi no t
 
 **Por qué primero sin lluvia:** para saber cuánto puede predecir el calendario solo. La lluvia solo vale si mejora sobre eso. **Por qué varias familias de modelos:** simple (tabla), lineal (logística) y ensamble (gradient boosting), para no depender de uno solo y ver si la complejidad aporta.
 
-Resultados en 2019 (año de prueba):
+Resultados en 2019 (año de prueba), sobre las mismas filas que los modelos con lluvia (sin las horas sin dato de lluvia; el gradient boosting usa los hiperparámetros que eligió la búsqueda):
 
 | Modelo (solo calendario) | PR-AUC | ROC-AUC | Captura del 10 % |
 |---|---|---|---|
-| Azar (prevalencia) | 0,1258 | 0,500 | 0,10 (por definición)* |
-| Tabla histórica | 0,3145 | 0,751 | 0,291 |
-| Logística aditiva | 0,3062 | 0,744 | 0,285 |
-| Logística con interacciones | 0,3161 | 0,752 | 0,292 |
-| Gradient boosting | 0,3151 | 0,751 | 0,291 |
+| Azar (prevalencia) | 0,1253 | 0,500 | 0,10 (por definición)* |
+| Tabla histórica | 0,3143 | 0,751 | 0,291 |
+| Logística aditiva | 0,3062 | 0,745 | 0,286 |
+| Logística con interacciones | 0,3160 | 0,753 | 0,293 |
+| Gradient boosting | 0,3154 | 0,752 | 0,295 |
 
-\* En `resultados_base/metricas.csv` el modelo de prevalencia aparece con 0,037 en esa columna. Es un artefacto de los empates: como todas sus probabilidades son iguales, el "10 % de arriba" sale arbitrario. Un modelo al azar captura, en promedio, el 10 %.
+\* En los archivos de resultados el modelo de prevalencia aparece con 0,037 en esa columna. Es un artefacto de los empates: como todas sus probabilidades son iguales, el "10 % de arriba" sale arbitrario. Un modelo al azar captura, en promedio, el 10 %.
 
-Lectura honesta: los cuatro modelos reales quedan entre 0,306 y 0,316 y **la tabla histórica simple casi empata con los complicados.** El calendario tiene una estructura fuerte (hora, día, comuna) y una tabla de promedios ya la captura casi toda. En 2020 el PR-AUC baja a 0,23-0,24 y en enero a junio de 2021 queda en 0,24-0,25. La caída es real, pero esos años también tuvieron menos accidentes por hora (la prevalencia bajó a 0,098 en 2020 y a 0,104 en 2021), así que, medido contra el azar, el modelo sigue siendo entre 2,3 y 2,5 veces mejor en los tres años: lo que cambió fue el contexto de la pandemia, no que el modelo dejara de funcionar. En `resultados_base/` también están las curvas precisión-recall, la calibración ("cuando el modelo dice X %, ¿pasa X %?"), el efecto de cada hora en la logística aditiva (`fig_coef_hora.png`) y todos sus coeficientes (`coeficientes_logit_aditiva.csv`).
+Esta tabla sale de `evaluacion_modelo/06_calendario_mismas_filas.py` (`evaluacion_modelo/resultados_calendario/calendario_mismas_filas.csv`). `resultados_base/` es la primera corrida, hecha antes de tener la lluvia y con todas las filas de la grilla (prevalencia 2019 = 0,1258): sus cifras son casi iguales (por ejemplo, tabla histórica 0,3145 y gradient boosting de referencia 0,3151).
+
+Lectura honesta: los cuatro modelos reales quedan entre 0,306 y 0,316 y **la tabla histórica simple casi empata con los complicados.** El calendario tiene una estructura fuerte (hora, día, comuna) y una tabla de promedios ya la captura casi toda. En 2020 el PR-AUC baja a 0,23-0,24 y en enero a junio de 2021 queda en 0,25. La caída es real, pero esos años también tuvieron menos accidentes por hora (la prevalencia bajó a 0,098 en 2020 y a 0,104 en 2021), así que, medido contra el azar, el modelo sigue siendo entre 2,4 y 2,5 veces mejor en los tres años: lo que cambió fue el contexto de la pandemia, no que el modelo dejara de funcionar. En `resultados_base/` también están las curvas precisión-recall, la calibración ("cuando el modelo dice X %, ¿pasa X %?"), el efecto de cada hora en la logística aditiva (`fig_coef_hora.png`) y todos sus coeficientes (`coeficientes_logit_aditiva.csv`).
 
 **Cómo leer esos coeficientes.** Están en la escala de la regresión logística: no son probabilidades, solo importan el signo (positivo sube el riesgo, negativo lo baja) y el tamaño relativo. Por ejemplo, la comuna 10 (La Candelaria) es la que más lo sube (+1,42), seguida de la 5 (Castilla, +0,89) y la 11 (Laureles Estadio, +0,73); las que más lo bajan son la 60 (San Cristóbal, −1,37), la 2 (Santa Cruz, −1,08) y la 80 (San Antonio de Prado, −1,05). Entre las horas, las 17, 18 y 7 h lo suben (+0,67, +0,63 y +0,62) y las 3 y 2 de la madrugada lo bajan mucho (−1,78 y −1,62). El domingo es el día que más lo baja (−0,50; los demás días van entre −0,19 y −0,23).
 
@@ -482,29 +484,29 @@ Lectura honesta: los cuatro modelos reales quedan entre 0,306 y 0,316 y **la tab
 
 Lee `grilla_con_lluvia.csv.gz`, excluye 50, 70 y 90 y quita las filas **sin dato de lluvia en todos los modelos** (46.475 filas, 3,8 %), para que todas las comparaciones sean sobre exactamente las mismas filas. Las variables de lluvia van en escala `log(1 + mm)` (un aguacero enorme no pesa desproporcionadamente frente a una lluvia moderada, y el cero queda en cero): lluvia de la hora, acumulados de 3, 6 y 24 horas, horas secas, indicador de lluvia, y la lluvia de la hora y de 3 horas separada por franja (para que pueda pesar distinto en hora pico que de madrugada).
 
-Cinco modelos, en pares de la **misma familia** (la única diferencia entre los dos del par es la lluvia): logística sin lluvia, logística con lluvia, logística con lluvia por franja, gradient boosting sin lluvia y gradient boosting con lluvia.
+Cinco modelos, en pares de la **misma familia** (la única diferencia entre los dos del par es la lluvia): logística sin lluvia, logística con lluvia, logística con lluvia por franja, gradient boosting sin lluvia y gradient boosting con lluvia. Las cifras son las de la configuración «ajustado» de `evaluacion_modelo/resultados_hiperparametros/` (hiperparámetros elegidos por la búsqueda con validación cruzada temporal, corrida en el computador del equipo con scikit-learn 1.8.0): es el mismo modelo final que se guarda en `modelo_lluvia/`. `modelo_con_lluvia.py` (`resultados_lluvia/`) es la primera corrida, con los hiperparámetros de referencia: da casi lo mismo (gradient boosting con lluvia 0,3207 y +0,0051 [+0,0030; +0,0073]); como la parada temprana automática del gradient boosting depende de la versión de scikit-learn, esa configuración da 0,3202 en el computador del equipo.
 
 | Modelo | PR-AUC 2019 | ROC-AUC | Captura del 10 % |
 |---|---|---|---|
-| `base_logit` | 0,3160 | 0,7528 | 0,2931 |
-| `lluvia_logit` | 0,3183 | 0,7533 | 0,2942 |
-| `lluvia_x_franja_logit` | 0,3192 | 0,7535 | 0,2954 |
-| `base_gb` | 0,3156 | 0,7517 | 0,2927 |
-| `lluvia_gb` | 0,3207 | 0,7531 | 0,2952 |
+| `logit_base` (C = 1) | 0,3160 | 0,7528 | 0,2931 |
+| `logit_lluvia` (C = 0,1) | 0,3183 | 0,7533 | 0,2949 |
+| `logit_lluvia_franja` (C = 0,3) | 0,3192 | 0,7535 | 0,2951 |
+| `gb_base` | 0,3154 | 0,7521 | 0,2945 |
+| `gb_lluvia` | 0,3215 | 0,7531 | 0,2952 |
 
 Diferencia de PR-AUC en 2019 (con lluvia menos base), con intervalo de confianza del 95 % por semanas:
 
 - logística: **+0,0023** [+0,0013; +0,0033]
-- logística con lluvia por franja: **+0,0032** [+0,0017; +0,0049]
-- gradient boosting: **+0,0051** [+0,0030; +0,0073]
+- logística con lluvia por franja: **+0,0032** [+0,0017; +0,0048]
+- gradient boosting: **+0,0061** [+0,0039; +0,0082]
 
-**Cómo interpretarlo sin exagerar:** "la lluvia aporta" significa que la mejora es real, porque el intervalo no incluye el cero. Pero es **pequeña**: de 0,316 a 0,321 como máximo, y en la captura del 10 % superior pasa de 29,3 % a 29,5 %. En 2020 y 2021 la diferencia es prácticamente nula (entre −0,002 y +0,001; en 2020 el boosting con lluvia queda incluso por debajo de su base: 0,2365 contra 0,2386), y para esos dos años el script no calcula intervalos de confianza, solo las diferencias puntuales. Con las tres reglas de calidad la conclusión es la misma. Los coeficientes de lluvia de la logística no se leen uno a uno como "efecto de X": las variables de lluvia están muy relacionadas entre sí y un coeficiente aislado puede engañar. Por ejemplo, en `coeficientes_lluvia.csv` (logística con lluvia por franja, variables estandarizadas) `llueve` sale con +0,052 y la lluvia de 3 horas en la hora pico de la mañana con +0,048, pero las horas secas, la lluvia de 24 horas y la de la madrugada salen negativas (−0,026, −0,021 y −0,020): son valores pequeños y algunos de signo poco intuitivo, algo esperable cuando las variables se parecen entre sí.
+**Cómo interpretarlo sin exagerar:** "la lluvia aporta" significa que la mejora es real, porque el intervalo no incluye el cero. Pero es **pequeña**: de 0,3154 a 0,3215 como máximo (gradient boosting), y en la captura del 10 % superior pasa de 0,2945 a 0,2952 (29,5 % en los dos casos al redondear). En 2020 y 2021 la diferencia es prácticamente nula (entre −0,0014 y +0,0011; en 2020 el boosting con lluvia queda incluso por debajo de su base: 0,2365 contra 0,2379), y para esos dos años el script no calcula intervalos de confianza, solo las diferencias puntuales. Con las tres reglas de calidad la conclusión es la misma. Los coeficientes de lluvia de la logística no se leen uno a uno como "efecto de X": las variables de lluvia están muy relacionadas entre sí y un coeficiente aislado puede engañar. Por ejemplo, en `coeficientes_lluvia.csv` (logística con lluvia por franja, variables estandarizadas) `llueve` sale con +0,052 y la lluvia de 3 horas en la hora pico de la mañana con +0,048, pero las horas secas, la lluvia de 24 horas y la de la madrugada salen negativas (−0,026, −0,021 y −0,020): son valores pequeños y algunos de signo poco intuitivo, algo esperable cuando las variables se parecen entre sí.
 
 #### El modelo final (`modelo_lluvia/`, versión `v1`)
 
 - **Qué es:** gradient boosting con lluvia (100 iteraciones, 31 hojas, tasa de aprendizaje 0,08, mínimo 20 muestras por hoja), entrenado con 2014 a 2018. Usa 12 variables (`comuna_cod`, `hora`, `dia_semana`, `mes`, `festivo`, `anio_c`, `ll`, `ll3`, `ll6`, `ll24`, `secas`, `llueve`) y las 18 unidades (comunas 1 a 16 y los códigos 60 y 80).
 - **Umbral de alerta:** 0,2035 (en la ficha, 0,2034757885), elegido entrenando hasta 2017 y probando en 2018, con el valor que maximiza F1.
-- **Resultados:** PR-AUC de 0,3215 en 2019, 0,2365 en 2020 y 0,2523 en enero a junio de 2021. En 2019 genera 25.781 alertas con 8.019 aciertos (precisión 0,311 y recall 0,4168). El 0,3215 es un poco más alto que el 0,3207 de `lluvia_gb` en la tabla de arriba porque el modelo final usa los hiperparámetros que salieron de la búsqueda (100 iteraciones fijas) y `lluvia_gb` usa los de referencia; es el mismo tipo de modelo y la diferencia es de menos de 0,001.
+- **Resultados:** PR-AUC de 0,3215 en 2019, 0,2365 en 2020 y 0,2523 en enero a junio de 2021. En 2019 genera 25.781 alertas con 8.019 aciertos (precisión 0,311 y recall 0,4168). Es el `gb_lluvia` de la tabla de arriba; su gemelo sin lluvia, `gb_base`, da 0,3154 en 2019. Con los hiperparámetros de referencia (hasta 300 iteraciones con parada automática) daba 0,3202 en el computador del equipo; el modelo final fija 100 iteraciones sin parada temprana, y por eso es reproducible.
 - **Archivos:** `modelo_gb_lluvia_v1.joblib` (168 KB; guarda solo el estimador y la lista de columnas en su orden, sin pandas, para que quepa en una función Lambda), `ficha_modelo_v1.json` (versión, umbral, métricas, librerías) y `ejemplos_prueba_v1.json` (5 horas reales de 2019 con la probabilidad esperada, para probar la API).
 - **Versiones:** se guardó con Python 3.11.3, scikit-learn 1.8.0, numpy 2.3.5 y joblib 1.5.3. Esas tres librerías son las mismas de la capa de la función Lambda (que corre en Python 3.12). Si el archivo se abre con otra versión de scikit-learn, la librería avisa.
 - **Ojo con el año:** según la ficha del modelo, `anio_c` (el año menos 2014) se extrapola para años posteriores a 2018. Sirve para el ejercicio, no para predecir años lejanos.
@@ -536,13 +538,14 @@ python 02_modelo/evaluacion_modelo/01_errores_por_segmento.py     --grilla data/
 python 02_modelo/evaluacion_modelo/04_impacto_negocio.py          --grilla data/procesado/grilla_con_lluvia.csv.gz --salida 02_modelo/evaluacion_modelo/resultados_negocio
 python 02_modelo/evaluacion_modelo/05_casos_concretos.py          --grilla data/procesado/grilla_con_lluvia.csv.gz --salida 02_modelo/evaluacion_modelo/resultados_casos
 python 02_modelo/evaluacion_modelo/03_curvas_aprendizaje.py       --grilla data/procesado/grilla_con_lluvia.csv.gz --salida 02_modelo/evaluacion_modelo/resultados_curvas
+python 02_modelo/evaluacion_modelo/06_calendario_mismas_filas.py  --grilla data/procesado/grilla_con_lluvia.csv.gz --salida 02_modelo/evaluacion_modelo/resultados_calendario
 ```
 
 **Qué encontramos en cada uno** (2019 es el año de prueba):
 
-- **Hiperparámetros** (3 pliegues que respetan el tiempo: entrenar 2014-2015 y validar 2016, hasta 2016 y validar 2017, hasta 2017 y validar 2018). En la logística se probaron 7 valores de C por familia y todos quedan a menos de 0,0011 de PR-AUC entre sí. En gradient boosting, 14 configuraciones al azar más la original, cada una con 25 a 300 árboles: la mejor y la peor quedan a menos de 0,002, mientras que de un año de validación a otro el PR-AUC cambia ±0,017. La mejor configuración del gradient boosting con lluvia es casi la original: misma tasa de aprendizaje (0,08) y mismas 31 hojas, y solo cambia el número de árboles (100 fijos; la original permitía hasta 300 con la parada automática de scikit-learn). En 2019 el PR-AUC pasa de 0,3202 a 0,3215 (+0,0013, según `resultado_final_actual_vs_ajustado.csv`): el proyecto ya estaba en la meseta y afinar no cambia nada apreciable. Con los hiperparámetros elegidos, la lluvia suma en 2019: logística +0,0023, logística con franja +0,0032, gradient boosting +0,0059 [+0,0037; +0,0080].
+- **Hiperparámetros** (3 pliegues que respetan el tiempo: entrenar 2014-2015 y validar 2016, hasta 2016 y validar 2017, hasta 2017 y validar 2018). En la logística se probaron 7 valores de C por familia y todos quedan a menos de 0,0011 de PR-AUC entre sí. En gradient boosting, 14 configuraciones al azar más la original, cada una con 25 a 300 árboles: la mejor y la peor quedan a menos de 0,002, mientras que de un año de validación a otro el PR-AUC cambia ±0,016. La mejor configuración del gradient boosting con lluvia es casi la original: misma tasa de aprendizaje (0,08) y mismas 31 hojas, y solo cambia el número de árboles (100 fijos; la original permitía hasta 300 con la parada automática de scikit-learn). En 2019 el PR-AUC pasa de 0,3202 a 0,3215 (+0,0013, según `resultado_final_actual_vs_ajustado.csv`): el proyecto ya estaba en la meseta y afinar no cambia nada apreciable. Con los hiperparámetros elegidos, la lluvia suma en 2019: logística +0,0023, logística con franja +0,0032, gradient boosting +0,0061 [+0,0039; +0,0082].
 - **Errores por segmento** (umbral 0,2035). Dentro de cada comuna, el modelo ordena las horas entre 1,4 y 1,7 veces mejor que la frecuencia de esa comuna (mediana 1,6): es parejo. Con un umbral único, las alertas se concentran en 4 comunas (Castilla, La Candelaria, Laureles Estadio y Robledo); en 10 de las 18 comunas el recall es menor del 2 % y ahí ocurrió el 30,8 % de las horas con accidente de 2019. Por franja, funciona mejor en las horas pico (recall de 0,57 por la mañana y 0,55 por la tarde) y peor en la madrugada (0,12) y la noche (0,25); domingos y festivos se ordenan peor (PR-AUC 0,179 contra 0,351 en días laborales). En 2019 el modelo predice 0,117 en promedio y la frecuencia real fue 0,125 (subestima más en La Candelaria). El modelo sin lluvia subestima las horas lluviosas entre 1,6 y 3,2 puntos porcentuales y el modelo con lluvia entre 0,3 y 1,5: **la lluvia ayuda más a calibrar que a ordenar.**
-- **Curvas de aprendizaje** (se mide en "veces sobre el azar" = PR-AUC / frecuencia). Con todos los datos (se entrena con 2014 a 2017 y se valida en 2018), gradient boosting entrena en 2,64 y valida en 2,62: **no sobreajusta**. Con solo el 5 % de los datos sí (3,9 contra 2,45). La validación llega al máximo con unos 140 árboles y después baja despacio mientras el entrenamiento sigue subiendo; con 100 árboles estamos en el punto bueno. La logística está plana desde el 25 % de los datos. Diagnóstico: el modelo está limitado por la información de las variables (calendario y lluvia) y por el azar propio de los accidentes; ni más datos, ni más árboles, ni otro C lo mueven mucho.
+- **Curvas de aprendizaje** (se mide en "veces sobre el azar" = PR-AUC / frecuencia). Con todos los datos (se entrena con 2014 a 2017 y se valida en 2018), gradient boosting entrena en 2,63 y valida en 2,62: **no sobreajusta**. Con solo el 5 % de los datos sí (3,9 contra 2,44). La validación llega al máximo con unos 140 árboles y después baja despacio mientras el entrenamiento sigue subiendo; con 100 árboles estamos en el punto bueno. La logística está plana desde el 25 % de los datos. Diagnóstico: el modelo está limitado por la información de las variables (calendario y lluvia) y por el azar propio de los accidentes; ni más datos, ni más árboles, ni otro C lo mueven mucho.
 - **Impacto de negocio** (supuestos en el encabezado de `04_impacto_negocio.py`). Vigilando el 10 % de las comuna-hora de cada día se cubre el 29,5 % de las horas con accidente con el modelo final, 29,1 % con la tabla histórica y 10,0 % al azar. Para cubrir el 30 % hay que vigilar el 10,3 % de las horas con el modelo (10,4 % con la tabla). Por día (421 comuna-hora, 52,7 con accidente): vigilando 42 se cubren 15,6 con el modelo, 15,4 con la tabla y 5,3 al azar. Con el umbral del proyecto salen 71 alertas por día: 22 aciertos y 49 falsas alarmas. La lluvia suma unas 0,2 horas con accidente cubiertas por día frente a la tabla histórica. Los escenarios de "accidentes evitados" (vigilancia del 5, 10 y 20 %) son **hipotéticos**: no medimos ese efecto ni inventamos costos. Si el equipo consigue costos reales, el script acepta `--costo-accidente` y `--costo-hora-vigilancia`.
 - **Casos concretos** (elegidos por regla y no a dedo, todos de 2019): un acierto con lluvia, una falsa alarma, un accidente no previsto y la hora en que más cambió la predicción por la lluvia, más la lista de riesgo de un día. Cada caso trae su explicación (cuánto sube o baja cada grupo de variables frente a una hora típica). En las horas con lluvia, la lluvia cambia las probabilidades en una mediana de ×1,15.
 
@@ -664,7 +667,7 @@ Estos valores son propios del proyecto; no vienen del SIATA ni de MEData. Cada u
 pip install pandas numpy scikit-learn matplotlib joblib pyarrow streamlit
 ```
 
-Los comandos se escriben desde la raíz del repositorio. Los resultados de `02_modelo/` se obtuvieron con pandas 3.0.5, scikit-learn 1.9.1, numpy 2.5.3 y matplotlib 3.11.2; con otras versiones los números pueden variar en la tercera o cuarta cifra decimal. El modelo final `v1` se guardó aparte con scikit-learn 1.8.0 (la versión de la capa de Lambda), y si se abre con otra versión scikit-learn avisa.
+Los comandos se escriben desde la raíz del repositorio. Los resultados de `modelo_base_sin_lluvia.py` y `modelo_con_lluvia.py` (`resultados_base/`, `resultados_lluvia/`) se obtuvieron con pandas 3.0.5, scikit-learn 1.9.1, numpy 2.5.3 y matplotlib 3.11.2. Los de `evaluacion_modelo/` y el modelo final `v1` se corrieron en el computador del equipo con scikit-learn 1.8.0 (la versión de la capa de Lambda): son las cifras que se citan en este documento. Con otras versiones los números pueden variar en la tercera o cuarta cifra decimal, y si el archivo del modelo se abre con otra versión scikit-learn avisa.
 
 ```
 # 1. Datos de accidentes (MEData ya está en data/raw/accidentes)
@@ -701,7 +704,7 @@ Los resultados del trabajo, con los números que verificamos en este repositorio
 - **Problema.** Es una clasificación binaria: dada una comuna y una hora, ¿hay al menos un accidente con víctimas?
 - **Validación.** Validamos en el tiempo: entrenamos con 2014 a 2018 y probamos en 2019, sin mezclar años; 2020 y enero a junio de 2021 son pruebas de robustez.
 - **Métrica.** Usamos PR-AUC porque solo cerca del 12,5 % de las comuna-hora tiene accidente; la exactitud no sirve con una clase tan rara.
-- **El calendario ya predice casi todo.** Una tabla histórica simple (PR-AUC 0,3145) casi empata con los modelos más complejos (0,316).
+- **El calendario ya predice casi todo.** Una tabla histórica simple (PR-AUC 0,3143) casi empata con los modelos más complejos que usan solo calendario (0,315-0,316).
 - **Aporte de la lluvia.** Agregar la lluvia mejora el PR-AUC entre +0,002 y +0,006 en 2019 y esa mejora se distingue de cero, pero es pequeña. Ayuda más a calibrar las probabilidades que a ordenar el riesgo. La pestaña Lluvia del tablero lo mide de otra forma: con lluvia es un 16 % más probable que haya un accidente en una comuna y hora que en horas secas iguales; es un aumento moderado frente a las diferencias entre comunas y horas, lo que es coherente con que el modelo mejore poco.
 - **Calidad de los datos del SIATA.** Con las tres reglas de calidad la conclusión es la misma.
 - **Hiperparámetros y sobreajuste.** Afinamos los hiperparámetros con validación cruzada temporal y no cambió nada apreciable; las curvas de aprendizaje muestran que el modelo no sobreajusta y que más datos o más árboles no lo mueven.
